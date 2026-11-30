@@ -40,7 +40,15 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
-import androidx.compose.material.icons.outlined.KeyboardArrowUp
+import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.core.snap
+import androidx.compose.runtime.key
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.material.icons.outlined.Bedtime
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material3.Icon
@@ -805,6 +813,23 @@ private fun BarChart(chart: RecordsChart, colors: ChartColors, reduced: Boolean,
 
 private const val MUSCLE_COLLAPSED_COUNT = 6
 
+/** Children: [0] heat legend (right end), [1] primary/secondary legend (left end; wraps to a second line when it does not fit). */
+@Composable
+private fun MuscleLegendLayout(content: @Composable () -> Unit) {
+    val gap = with(LocalDensity.current) { 4.dp.roundToPx() }
+    Layout(content, Modifier.fillMaxWidth()) { measurables, constraints ->
+        val loose = Constraints(maxWidth = constraints.maxWidth)
+        val heat = measurables[0].measure(loose)
+        val pm = measurables[1].measure(loose)
+        val oneLine = heat.width + pm.width + 2 * gap <= constraints.maxWidth
+        val height = if (oneLine) maxOf(heat.height, pm.height) else heat.height + gap + pm.height
+        layout(constraints.maxWidth, height) {
+            heat.placeRelative(constraints.maxWidth - heat.width, if (oneLine) (height - heat.height) / 2 else 0)
+            pm.placeRelative(0, if (oneLine) (height - pm.height) / 2 else heat.height + gap)
+        }
+    }
+}
+
 @Composable
 private fun MuscleDistributionCard(
     muscleStats: MuscleRangeStats,
@@ -825,6 +850,7 @@ private fun MuscleDistributionCard(
     val p5Unworked = if (t.dark) Color(0xFF25272C) else Color(0xFFD8D6CE)
     val p5Level1 = if (t.dark) Color(0xFF7A141A) else p5.brandFill.asColor().copy(alpha = 0.42f)
     var expanded by rememberSaveable { mutableStateOf(false) }
+    val reduced = rememberMotionReduced()
     val ordered = remember(muscleStats, focusMuscles) { orderMusclesForDisplay(muscleStats.ranked, focusMuscles) }
     val canCollapse = ordered.size > MUSCLE_COLLAPSED_COUNT
     val visible = if (!canCollapse || expanded) {
@@ -906,6 +932,26 @@ private fun MuscleDistributionCard(
                         )
                     }
                 }
+                if (canCollapse) {
+                    val rotation by animateFloatAsState(
+                        if (expanded) 180f else 0f,
+                        if (reduced) snap() else tween(Motion.FADE_IN_MS),
+                        label = "muscleChevron",
+                    )
+                    Box(
+                        Modifier
+                            .minimumInteractiveComponentSize()
+                            .clickable(role = Role.Button) { expanded = !expanded },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            Icons.Outlined.KeyboardArrowDown,
+                            stringResource(if (expanded) R.string.records_muscle_collapse else R.string.records_muscle_expand),
+                            Modifier.size(20.dp).graphicsLayer { rotationZ = rotation },
+                            tint = primary,
+                        )
+                    }
+                }
             }
 
             Column(
@@ -933,11 +979,7 @@ private fun MuscleDistributionCard(
                         }
                     },
                 )
-                Row(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
+                MuscleLegendLayout {
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -982,13 +1024,57 @@ private fun MuscleDistributionCard(
                             style = TextStyle(secondary, 11.sp, if (isP5) FontWeight.Bold else FontWeight.Normal),
                         )
                     }
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        val legendBase = if (isP5) p5.brandFill.asColor() else accent.copy(alpha = 0.95f)
+                        listOf(
+                            legendBase to R.string.records_muscle_legend_primary,
+                            legendBase.copy(alpha = legendBase.alpha * 0.4f) to R.string.records_muscle_legend_secondary,
+                        ).forEach { (swatchColor, label) ->
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Box(
+                                    if (isP5) {
+                                        Modifier
+                                            .size(14.dp, 6.dp)
+                                            .background(swatchColor)
+                                            .border(1.dp, if (t.dark) p5.strokeLight.asColor().copy(alpha = 0.55f) else p5.strokeDark.asColor())
+                                    } else {
+                                        Modifier
+                                            .size(14.dp, 6.dp)
+                                            .clip(RoundedCornerShape(3.dp))
+                                            .background(swatchColor)
+                                    },
+                                )
+                                BasicText(
+                                    stringResource(label),
+                                    style = TextStyle(secondary, 11.sp, if (isP5) FontWeight.Bold else FontWeight.Normal),
+                                )
+                            }
+                        }
+                    }
                 }
             }
 
             val maxSets = muscleStats.ranked.first().totalSets.coerceAtLeast(1)
             val barTrack = if (isP5) p5Unworked else t.neutrals.surfaceMuted.asColor()
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                visible.chunked(2).forEach { rowStats ->
+            Column(
+                Modifier.then(if (reduced) Modifier else Modifier.animateContentSize(tween(Motion.FADE_IN_MS))),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                visible.chunked(2).forEachIndexed { rowIndex, rowStats ->
+                    key(rowStats.first().muscle) {
+                    // Rows past the collapsed head fade in when they appear.
+                    val appear = remember { MutableTransitionState(reduced || rowIndex < MUSCLE_COLLAPSED_COUNT / 2).apply { targetState = true } }
+                    AnimatedVisibility(
+                        appear,
+                        enter = if (reduced) EnterTransition.None else fadeIn(tween(Motion.FADE_IN_MS)),
+                        exit = ExitTransition.None,
+                    ) {
                     Row(
                         Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -1141,15 +1227,7 @@ private fun MuscleDistributionCard(
                             Spacer(Modifier.weight(1f))
                         }
                     }
-                }
-                if (canCollapse) {
-                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                        GlassIconButton(
-                            if (expanded) Icons.Outlined.KeyboardArrowUp else Icons.Outlined.KeyboardArrowDown,
-                            stringResource(if (expanded) R.string.records_muscle_collapse else R.string.records_muscle_expand),
-                            onClick = { expanded = !expanded },
-                            glass = false,
-                        )
+                    }
                     }
                 }
             }

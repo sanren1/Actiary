@@ -99,6 +99,13 @@ internal val thirdPartyProjects = listOf(
         "https://github.com/yuhonas/free-exercise-db",
         "Unlicense (free-exercise-db)",
     ),
+    ThirdPartyProject(
+        "react-native-body-highlighter",
+        R.string.notice_body_highlighter_use,
+        R.string.notice_mit,
+        "https://github.com/HichamELBSI/react-native-body-highlighter",
+        "MIT License (react-native-body-highlighter)",
+    ),
 )
 
 internal fun readNoticeSections(text: String): Map<String, String> =

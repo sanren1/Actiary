@@ -235,6 +235,7 @@
     <string name="notice_coroutines_use">Asynchronous tasks and data streams</string>
     <string name="notice_json_use">Backup JSON handling in JVM unit tests only</string>
     <string name="notice_free_exercise_db_use">Built-in strength exercise and muscle-group taxonomy reference</string>
+    <string name="notice_body_highlighter_use">Muscle map outlines and shapes</string>
     <string name="custom_type_name">Type name</string>
     <string name="custom_type_name_too_long">Name can be at most %1$d characters</string>
     <string name="custom_type_name_duplicate">A workout type with this name already exists</string>
@@ -422,6 +423,8 @@
     <string name="records_muscle_sets">%1$d sets</string>
     <string name="records_muscle_legend_less">Less</string>
     <string name="records_muscle_legend_more">More</string>
+    <string name="records_muscle_legend_primary">Primary</string>
+    <string name="records_muscle_legend_secondary">Secondary</string>
     <string name="records_muscle_expand">Show all muscles</string>
     <string name="records_muscle_collapse">Show fewer muscles</string>
     <string name="records_muscle_filtered">Filtered: %1$s</string>
