@@ -39,6 +39,8 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.KeyboardArrowDown
+import androidx.compose.material.icons.outlined.KeyboardArrowUp
 import androidx.compose.material.icons.outlined.Bedtime
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material3.Icon
@@ -108,6 +110,8 @@ import com.actiary.domain.activeTypeIdsInRange
 import com.actiary.domain.computeMuscleLastTrainedDaysAgo
 import com.actiary.domain.computeMuscleStats
 import com.actiary.domain.filterDaysByMuscle
+import com.actiary.domain.focusDayMuscles
+import com.actiary.domain.orderMusclesForDisplay
 import com.actiary.domain.rangeOf
 import com.actiary.domain.resolveEffectiveTypeFilter
 import com.actiary.domain.shiftRange
@@ -242,6 +246,9 @@ fun RecordsScreen(
         }
     }
     val showMuscleDistribution = muscleStats.ranked.isNotEmpty()
+    val focusMuscles = remember(loaded, effectiveFilter, exerciseById, today) {
+        loaded?.let { focusDayMuscles(it.second, it.first, exerciseById, today, effectiveFilter) }.orEmpty()
+    }
     var latestEpochDayByExercise by remember { mutableStateOf<Map<Long, Long>>(emptyMap()) }
     LaunchedEffect(loaded, today) {
         latestEpochDayByExercise = strengthRepository.latestEpochDayByExercise(today)
@@ -384,6 +391,7 @@ fun RecordsScreen(
                         )
                         MuscleDistributionCard(
                             muscleStats = muscleStats,
+                            focusMuscles = focusMuscles,
                             lastTrainedDaysAgo = lastTrainedDaysAgo,
                             selectedMuscle = effectiveSelectedMuscle,
                             onToggleMuscle = { muscle ->
@@ -795,9 +803,12 @@ private fun BarChart(chart: RecordsChart, colors: ChartColors, reduced: Boolean,
     }
 }
 
+private const val MUSCLE_COLLAPSED_COUNT = 6
+
 @Composable
 private fun MuscleDistributionCard(
     muscleStats: MuscleRangeStats,
+    focusMuscles: Set<MuscleGroup>,
     lastTrainedDaysAgo: Map<MuscleGroup, Int>,
     selectedMuscle: MuscleGroup?,
     onToggleMuscle: (MuscleGroup) -> Unit,
@@ -813,6 +824,15 @@ private fun MuscleDistributionCard(
     val p5Stroke = if (t.dark) p5.strokeLight.asColor() else p5.strokeDark.asColor()
     val p5Unworked = if (t.dark) Color(0xFF25272C) else Color(0xFFD8D6CE)
     val p5Level1 = if (t.dark) Color(0xFF7A141A) else p5.brandFill.asColor().copy(alpha = 0.42f)
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    val ordered = remember(muscleStats, focusMuscles) { orderMusclesForDisplay(muscleStats.ranked, focusMuscles) }
+    val canCollapse = ordered.size > MUSCLE_COLLAPSED_COUNT
+    val visible = if (!canCollapse || expanded) {
+        ordered
+    } else {
+        val head = ordered.take(MUSCLE_COLLAPSED_COUNT)
+        head + ordered.filter { it.muscle == selectedMuscle && it !in head }
+    }
 
     val cardContent: @Composable () -> Unit = {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -968,14 +988,15 @@ private fun MuscleDistributionCard(
             val maxSets = muscleStats.ranked.first().totalSets.coerceAtLeast(1)
             val barTrack = if (isP5) p5Unworked else t.neutrals.surfaceMuted.asColor()
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                muscleStats.ranked.chunked(2).forEach { rowStats ->
+                visible.chunked(2).forEach { rowStats ->
                     Row(
                         Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         rowStats.forEach { stat ->
                             val isSelected = selectedMuscle == stat.muscle
-                            val fraction = (stat.totalSets / maxSets.toFloat()).coerceIn(0f, 1f)
+                            val primaryFraction = (stat.primarySets / maxSets.toFloat()).coerceIn(0f, 1f)
+                            val totalFraction = (stat.totalSets / maxSets.toFloat()).coerceIn(0f, 1f)
                             val tileShape = RoundedCornerShape(10.dp)
                             val barColor = if (isP5) {
                                 when {
@@ -1072,9 +1093,20 @@ private fun MuscleDistributionCard(
                                             .height(5.dp)
                                             .background(barTrack),
                                     ) {
-                                        val barWidth = size.width * fraction
-                                        val x = if (layoutDirection == LayoutDirection.Rtl) size.width - barWidth else 0f
-                                        drawRect(barColor, Offset(x, 0f), Size(barWidth, size.height))
+                                        val rtl = layoutDirection == LayoutDirection.Rtl
+                                        val primaryWidth = size.width * primaryFraction
+                                        val totalWidth = size.width * totalFraction
+                                        // Secondary is drawn full-length first; the primary bar overlays its start.
+                                        drawRect(
+                                            barColor.copy(alpha = barColor.alpha * 0.4f),
+                                            Offset(if (rtl) size.width - totalWidth else 0f, 0f),
+                                            Size(totalWidth, size.height),
+                                        )
+                                        drawRect(
+                                            barColor,
+                                            Offset(if (rtl) size.width - primaryWidth else 0f, 0f),
+                                            Size(primaryWidth, size.height),
+                                        )
                                     }
                                 } else {
                                     Canvas(
@@ -1084,13 +1116,22 @@ private fun MuscleDistributionCard(
                                             .clip(RoundedCornerShape(2.dp))
                                             .background(barTrack),
                                     ) {
-                                        val barWidth = size.width * fraction
-                                        val x = if (layoutDirection == LayoutDirection.Rtl) size.width - barWidth else 0f
+                                        val rtl = layoutDirection == LayoutDirection.Rtl
+                                        val primaryWidth = size.width * primaryFraction
+                                        val totalWidth = size.width * totalFraction
+                                        val radius = CornerRadius(size.height / 2f)
+                                        // Secondary is drawn full-length first; the primary bar overlays its start.
+                                        drawRoundRect(
+                                            barColor.copy(alpha = barColor.alpha * 0.4f),
+                                            Offset(if (rtl) size.width - totalWidth else 0f, 0f),
+                                            Size(totalWidth, size.height),
+                                            radius,
+                                        )
                                         drawRoundRect(
                                             barColor,
-                                            Offset(x, 0f),
-                                            Size(barWidth, size.height),
-                                            CornerRadius(size.height / 2f),
+                                            Offset(if (rtl) size.width - primaryWidth else 0f, 0f),
+                                            Size(primaryWidth, size.height),
+                                            radius,
                                         )
                                     }
                                 }
@@ -1099,6 +1140,16 @@ private fun MuscleDistributionCard(
                         if (rowStats.size == 1) {
                             Spacer(Modifier.weight(1f))
                         }
+                    }
+                }
+                if (canCollapse) {
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        GlassIconButton(
+                            if (expanded) Icons.Outlined.KeyboardArrowUp else Icons.Outlined.KeyboardArrowDown,
+                            stringResource(if (expanded) R.string.records_muscle_collapse else R.string.records_muscle_expand),
+                            onClick = { expanded = !expanded },
+                            glass = false,
+                        )
                     }
                 }
             }

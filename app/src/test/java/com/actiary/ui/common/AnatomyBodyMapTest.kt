@@ -12,7 +12,7 @@ import org.junit.Test
 class AnatomyBodyMapTest {
 
     @Test
-    fun all14MuscleGroupsHavePolygonsOnExpectedSides() {
+    fun allMuscleGroupsHavePolygonsOnExpectedSides() {
         val frontMuscles = ANATOMY_POLYGONS
             .filter { it.side == BodySide.FRONT }
             .map { it.muscle }
@@ -56,17 +56,17 @@ class AnatomyBodyMapTest {
     @Test
     fun hitTestFrontAndBackRepresentativeMuscles() {
         // Front representative muscles (both left & mirrored right where applicable)
-        assertEquals(MuscleGroup.PECTORALS, hitTestMuscle(BodySide.FRONT, 0.40f, 0.28f))
-        assertEquals(MuscleGroup.PECTORALS, hitTestMuscle(BodySide.FRONT, 0.60f, 0.28f))
-        assertEquals(MuscleGroup.FRONT_SIDE_DELTS, hitTestMuscle(BodySide.FRONT, 0.26f, 0.255f))
+        assertEquals(MuscleGroup.MID_CHEST, hitTestMuscle(BodySide.FRONT, 0.40f, 0.28f))
+        assertEquals(MuscleGroup.MID_CHEST, hitTestMuscle(BodySide.FRONT, 0.60f, 0.28f))
+        assertEquals(MuscleGroup.FRONT_DELTS, hitTestMuscle(BodySide.FRONT, 0.285f, 0.25f))
         assertEquals(MuscleGroup.BICEPS, hitTestMuscle(BodySide.FRONT, 0.23f, 0.35f))
         assertEquals(MuscleGroup.FOREARMS, hitTestMuscle(BodySide.FRONT, 0.17f, 0.45f))
-        assertEquals(MuscleGroup.ABS, hitTestMuscle(BodySide.FRONT, 0.50f, 0.42f))
+        assertEquals(MuscleGroup.UPPER_ABS, hitTestMuscle(BodySide.FRONT, 0.50f, 0.39f))
         assertEquals(MuscleGroup.QUADS, hitTestMuscle(BodySide.FRONT, 0.385f, 0.63f))
         assertEquals(MuscleGroup.CALVES, hitTestMuscle(BodySide.FRONT, 0.375f, 0.83f))
 
         // Back representative muscles
-        assertEquals(MuscleGroup.UPPER_BACK, hitTestMuscle(BodySide.BACK, 0.50f, 0.255f))
+        assertEquals(MuscleGroup.UPPER_TRAPS, hitTestMuscle(BodySide.BACK, 0.50f, 0.255f))
         assertEquals(MuscleGroup.REAR_DELTS, hitTestMuscle(BodySide.BACK, 0.27f, 0.255f))
         assertEquals(MuscleGroup.LATS, hitTestMuscle(BodySide.BACK, 0.39f, 0.36f))
         assertEquals(MuscleGroup.LATS, hitTestMuscle(BodySide.BACK, 0.61f, 0.36f))
@@ -87,6 +87,37 @@ class AnatomyBodyMapTest {
     }
 
     @Test
+    fun hitTest_newRegions() {
+        assertEquals(MuscleGroup.UPPER_CHEST, hitTestMuscle(BodySide.FRONT, 0.40f, 0.240f))
+        assertEquals(MuscleGroup.UPPER_CHEST, hitTestMuscle(BodySide.FRONT, 0.60f, 0.240f))
+        assertEquals(MuscleGroup.LOWER_CHEST, hitTestMuscle(BodySide.FRONT, 0.40f, 0.315f))
+        assertEquals(MuscleGroup.LOWER_CHEST, hitTestMuscle(BodySide.FRONT, 0.60f, 0.315f))
+        assertEquals(MuscleGroup.MID_CHEST, hitTestMuscle(BodySide.FRONT, 0.44f, 0.276f))
+        assertEquals(MuscleGroup.MID_CHEST, hitTestMuscle(BodySide.FRONT, 0.56f, 0.276f))
+        assertEquals(MuscleGroup.LOWER_ABS, hitTestMuscle(BodySide.FRONT, 0.50f, 0.47f))
+        assertEquals(MuscleGroup.OBLIQUES, hitTestMuscle(BodySide.FRONT, 0.38f, 0.42f))
+        assertEquals(MuscleGroup.OBLIQUES, hitTestMuscle(BodySide.FRONT, 0.62f, 0.42f))
+        assertEquals(MuscleGroup.FRONT_DELTS, hitTestMuscle(BodySide.FRONT, 0.295f, 0.255f))
+        assertEquals(MuscleGroup.FRONT_DELTS, hitTestMuscle(BodySide.FRONT, 0.705f, 0.255f))
+        assertEquals(MuscleGroup.SIDE_DELTS, hitTestMuscle(BodySide.FRONT, 0.235f, 0.26f))
+        assertEquals(MuscleGroup.SIDE_DELTS, hitTestMuscle(BodySide.FRONT, 0.765f, 0.26f))
+        assertEquals(MuscleGroup.UPPER_TRAPS, hitTestMuscle(BodySide.BACK, 0.50f, 0.23f))
+        assertEquals(MuscleGroup.MID_BACK, hitTestMuscle(BodySide.BACK, 0.50f, 0.32f))
+    }
+
+    @Test
+    fun hitTest_frontNeverReturnsBackOnly() {
+        for (xi in 0..100) for (yi in 0..200) {
+            val hit = hitTestMuscle(BodySide.FRONT, xi / 100f, yi / 200f) ?: continue
+            assertTrue("$hit is back-only", hit.onFront)
+        }
+        for (xi in 0..100) for (yi in 0..200) {
+            val hit = hitTestMuscle(BodySide.BACK, xi / 100f, yi / 200f) ?: continue
+            assertTrue("$hit is front-only", hit.onBack)
+        }
+    }
+
+    @Test
     fun heatmapLevelBuckets() {
         assertEquals(0, heatmapLevel(sets = 0, maxSets = 10))
         assertEquals(0, heatmapLevel(sets = 10, maxSets = 0))
@@ -102,19 +133,19 @@ class AnatomyBodyMapTest {
     fun summarizeStrengthMusclesOrdersByFrequencyAndCaps() {
         val masks = listOf(
             muscleMaskOf(MuscleGroup.QUADS, MuscleGroup.GLUTES),
-            muscleMaskOf(MuscleGroup.PECTORALS),
-            muscleMaskOf(MuscleGroup.PECTORALS, MuscleGroup.TRICEPS),
-            muscleMaskOf(MuscleGroup.PECTORALS),
+            muscleMaskOf(MuscleGroup.MID_CHEST),
+            muscleMaskOf(MuscleGroup.MID_CHEST, MuscleGroup.TRICEPS),
+            muscleMaskOf(MuscleGroup.MID_CHEST),
             muscleMaskOf(MuscleGroup.GLUTES),
-            muscleMaskOf(MuscleGroup.ABS),
+            muscleMaskOf(MuscleGroup.UPPER_ABS),
         )
         // Counts: PECTORALS=3, GLUTES=2, TRICEPS=1 (ord 7), ABS=1 (ord 9), QUADS=1 (ord 10)
         assertEquals(
-            listOf(MuscleGroup.PECTORALS, MuscleGroup.GLUTES, MuscleGroup.TRICEPS),
+            listOf(MuscleGroup.MID_CHEST, MuscleGroup.GLUTES, MuscleGroup.TRICEPS),
             summarizeStrengthMuscles(masks, maxMuscles = 3),
         )
         assertEquals(
-            listOf(MuscleGroup.PECTORALS, MuscleGroup.GLUTES),
+            listOf(MuscleGroup.MID_CHEST, MuscleGroup.GLUTES),
             summarizeStrengthMuscles(masks, maxMuscles = 2),
         )
         assertEquals(emptyList<MuscleGroup>(), summarizeStrengthMuscles(emptyList()))
@@ -128,7 +159,7 @@ class AnatomyBodyMapTest {
             nameZh = "杠铃平板卧推",
             nameEn = "Barbell Bench Press",
             bodyRegion = BodyRegion.CHEST.key,
-            primaryMuscleMask = muscleMaskOf(MuscleGroup.PECTORALS),
+            primaryMuscleMask = muscleMaskOf(MuscleGroup.MID_CHEST),
             secondaryMuscleMask = 0,
             defaultSets = 4,
             defaultReps = 10,

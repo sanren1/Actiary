@@ -122,6 +122,7 @@ class MigrationTest {
             ActiaryDatabase.MIGRATION_6_7,
             ActiaryDatabase.MIGRATION_7_8,
             ActiaryDatabase.MIGRATION_8_9,
+            ActiaryDatabase.MIGRATION_9_10,
         ).build()
         try {
             val dao = room.recordDao()
@@ -168,6 +169,7 @@ class MigrationTest {
             ActiaryDatabase.MIGRATION_6_7,
             ActiaryDatabase.MIGRATION_7_8,
             ActiaryDatabase.MIGRATION_8_9,
+            ActiaryDatabase.MIGRATION_9_10,
         ).build()
         try {
             val dao = room.recordDao()
@@ -254,6 +256,29 @@ class MigrationTest {
                 cursor.moveToFirst()
                 assertEquals(15, cursor.getInt(0))
             }
+        }
+    }
+
+    @Test
+    fun migrate9To10_remapsMuscles() {
+        val seed = com.actiary.domain.BuiltinStrengthCatalog.exercises.single { it.builtinKey == "incline_barbell_bench_press" }
+        val quads = 1 shl com.actiary.domain.MuscleGroup.QUADS.bit
+        helper.createDatabase(TEST_DB, 9).use { db ->
+            db.execSQL(
+                "INSERT INTO strength_exercise (id, builtinKey, nameZh, nameEn, bodyRegion, primaryMuscleMask, secondaryMuscleMask, defaultSets, defaultReps, archived, isTimed) VALUES " +
+                    "(1, 'incline_barbell_bench_press', 'a', 'a', 'chest', 1, 0, 3, 10, 0, 0), " +
+                    "(2, NULL, 'b', 'b', 'chest', 1, 128, 3, 10, 0, 0), " +
+                    "(3, NULL, 'c', 'c', 'legs', $quads, 0, 3, 10, 1, 0)",
+            )
+        }
+        helper.runMigrationsAndValidate(TEST_DB, 10, true, ActiaryDatabase.MIGRATION_9_10).use { migrated ->
+            fun masks(id: Int) = migrated.query("SELECT primaryMuscleMask, secondaryMuscleMask FROM strength_exercise WHERE id = $id").use {
+                it.moveToFirst()
+                it.getInt(0) to it.getInt(1)
+            }
+            assertEquals(seed.primaryMuscleMask to seed.secondaryMuscleMask, masks(1))
+            assertEquals(((1 shl 0) or (1 shl 14) or (1 shl 15)) to 128, masks(2))
+            assertEquals(quads to 0, masks(3))
         }
     }
 

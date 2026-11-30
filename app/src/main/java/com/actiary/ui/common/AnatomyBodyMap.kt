@@ -89,39 +89,121 @@ private fun mirrorPolygon(
 }
 
 /**
- * Normalized (0..1 x 0..1 on a 1:2 figure canvas) muscle polygons for all 14 [MuscleGroup]s
+ * Normalized (0..1 x 0..1 on a 1:2 figure canvas) muscle polygons for all [MuscleGroup]s
  * across front and back anatomical views, symmetrically mirrored around x = 0.5f.
  */
 internal val ANATOMY_POLYGONS: List<MusclePolygon> = buildList {
     // --- FRONT VIEW ---
-    // Front & side deltoids
+    // Front (anterior) deltoids: inner-front part of the shoulder cap, split by one shared arc
     addAll(
         mirrorPolygon(
-            MuscleGroup.FRONT_SIDE_DELTS,
+            MuscleGroup.FRONT_DELTS,
             BodySide.FRONT,
             listOf(
                 NormPoint(0.312f, 0.206f),
-                NormPoint(0.244f, 0.214f),
-                NormPoint(0.206f, 0.246f),
-                NormPoint(0.208f, 0.290f),
-                NormPoint(0.256f, 0.302f),
-                NormPoint(0.296f, 0.274f),
                 NormPoint(0.320f, 0.236f),
+                NormPoint(0.296f, 0.274f),
+                NormPoint(0.251f, 0.296f),
+                NormPoint(0.242f, 0.300f),
+                NormPoint(0.246f, 0.291f),
+                NormPoint(0.255f, 0.272f),
+                NormPoint(0.269f, 0.247f),
+                NormPoint(0.283f, 0.225f),
+                NormPoint(0.292f, 0.215f),
+                NormPoint(0.298f, 0.208f),
+                NormPoint(0.304f, 0.207f),
             ),
         ),
     )
-    // Pectorals
+    // Side (lateral) deltoids: rounded outer cap sharing the same arc
     addAll(
         mirrorPolygon(
-            MuscleGroup.PECTORALS,
+            MuscleGroup.SIDE_DELTS,
             BodySide.FRONT,
             listOf(
-                NormPoint(0.328f, 0.226f),
-                NormPoint(0.484f, 0.236f),
-                NormPoint(0.488f, 0.314f),
-                NormPoint(0.438f, 0.328f),
-                NormPoint(0.344f, 0.318f),
-                NormPoint(0.308f, 0.284f),
+                NormPoint(0.292f, 0.215f),
+                NormPoint(0.298f, 0.208f),
+                NormPoint(0.288f, 0.209f),
+                NormPoint(0.262f, 0.210f),
+                NormPoint(0.244f, 0.214f),
+                NormPoint(0.206f, 0.246f),
+                NormPoint(0.208f, 0.290f),
+                NormPoint(0.232f, 0.297f),
+                NormPoint(0.242f, 0.300f),
+                NormPoint(0.246f, 0.291f),
+                NormPoint(0.255f, 0.272f),
+                NormPoint(0.269f, 0.247f),
+                NormPoint(0.283f, 0.225f),
+            ),
+        ),
+    )
+    // Pectorals: fan of three regions radiating from the anterior armpit point toward the sternum
+    addAll(
+        mirrorPolygon(
+            MuscleGroup.UPPER_CHEST,
+            BodySide.FRONT,
+            listOf(
+                NormPoint(0.322f, 0.269f),
+                NormPoint(0.312f, 0.270f),
+                NormPoint(0.314f, 0.260f),
+                NormPoint(0.318f, 0.244f),
+                NormPoint(0.345f, 0.226f),
+                NormPoint(0.420f, 0.220f),
+                NormPoint(0.476f, 0.220f),
+                NormPoint(0.486f, 0.220f),
+                NormPoint(0.487f, 0.230f),
+                NormPoint(0.487f, 0.246f),
+                NormPoint(0.488f, 0.256f),
+                NormPoint(0.478f, 0.257f),
+                NormPoint(0.444f, 0.260f),
+                NormPoint(0.400f, 0.263f),
+                NormPoint(0.356f, 0.267f),
+            ),
+        ),
+    )
+    addAll(
+        mirrorPolygon(
+            MuscleGroup.MID_CHEST,
+            BodySide.FRONT,
+            listOf(
+                NormPoint(0.322f, 0.272f),
+                NormPoint(0.312f, 0.270f),
+                NormPoint(0.322f, 0.269f),
+                NormPoint(0.356f, 0.267f),
+                NormPoint(0.400f, 0.263f),
+                NormPoint(0.444f, 0.260f),
+                NormPoint(0.478f, 0.257f),
+                NormPoint(0.488f, 0.256f),
+                NormPoint(0.488f, 0.266f),
+                NormPoint(0.488f, 0.286f),
+                NormPoint(0.488f, 0.296f),
+                NormPoint(0.478f, 0.294f),
+                NormPoint(0.444f, 0.289f),
+                NormPoint(0.400f, 0.283f),
+                NormPoint(0.356f, 0.277f),
+            ),
+        ),
+    )
+    addAll(
+        mirrorPolygon(
+            MuscleGroup.LOWER_CHEST,
+            BodySide.FRONT,
+            listOf(
+                NormPoint(0.316f, 0.279f),
+                NormPoint(0.312f, 0.270f),
+                NormPoint(0.322f, 0.272f),
+                NormPoint(0.356f, 0.277f),
+                NormPoint(0.400f, 0.283f),
+                NormPoint(0.444f, 0.289f),
+                NormPoint(0.478f, 0.294f),
+                NormPoint(0.488f, 0.296f),
+                NormPoint(0.488f, 0.306f),
+                NormPoint(0.488f, 0.322f),
+                NormPoint(0.488f, 0.332f),
+                NormPoint(0.478f, 0.333f),
+                NormPoint(0.440f, 0.335f),
+                NormPoint(0.370f, 0.326f),
+                NormPoint(0.324f, 0.300f),
             ),
         ),
     )
@@ -155,19 +237,43 @@ internal val ANATOMY_POLYGONS: List<MusclePolygon> = buildList {
             ),
         ),
     )
-    // Abs & core (unified center polygon for clean hit-testing + 6-pack inner lines)
+    // Abs: upper / lower halves split at y = 0.428, obliques as flank strips on both sides
     add(
         MusclePolygon(
-            MuscleGroup.ABS,
+            MuscleGroup.UPPER_ABS,
             BodySide.FRONT,
             listOf(
-                NormPoint(0.376f, 0.338f),
-                NormPoint(0.624f, 0.338f),
-                NormPoint(0.614f, 0.415f),
-                NormPoint(0.594f, 0.484f),
+                NormPoint(0.416f, 0.338f),
+                NormPoint(0.584f, 0.338f),
+                NormPoint(0.576f, 0.428f),
+                NormPoint(0.424f, 0.428f),
+            ),
+        ),
+    )
+    add(
+        MusclePolygon(
+            MuscleGroup.LOWER_ABS,
+            BodySide.FRONT,
+            listOf(
+                NormPoint(0.424f, 0.428f),
+                NormPoint(0.576f, 0.428f),
+                NormPoint(0.560f, 0.488f),
                 NormPoint(0.500f, 0.516f),
-                NormPoint(0.406f, 0.484f),
-                NormPoint(0.386f, 0.415f),
+                NormPoint(0.440f, 0.488f),
+            ),
+        ),
+    )
+    addAll(
+        mirrorPolygon(
+            MuscleGroup.OBLIQUES,
+            BodySide.FRONT,
+            listOf(
+                NormPoint(0.348f, 0.352f),
+                NormPoint(0.416f, 0.338f),
+                NormPoint(0.424f, 0.428f),
+                NormPoint(0.440f, 0.488f),
+                NormPoint(0.372f, 0.488f),
+                NormPoint(0.352f, 0.420f),
             ),
         ),
     )
@@ -203,19 +309,33 @@ internal val ANATOMY_POLYGONS: List<MusclePolygon> = buildList {
     )
 
     // --- BACK VIEW ---
-    // Traps & upper back (classic kite contour)
+    // Upper traps (neck-shoulder triangle) and mid back (between the scapulae): the old kite split by a shallow V
     add(
         MusclePolygon(
-            MuscleGroup.UPPER_BACK,
+            MuscleGroup.UPPER_TRAPS,
             BodySide.BACK,
             listOf(
                 NormPoint(0.445f, 0.178f),
                 NormPoint(0.555f, 0.178f),
                 NormPoint(0.654f, 0.215f),
+                NormPoint(0.640f, 0.252f),
+                NormPoint(0.500f, 0.282f),
+                NormPoint(0.360f, 0.252f),
+                NormPoint(0.346f, 0.215f),
+            ),
+        ),
+    )
+    add(
+        MusclePolygon(
+            MuscleGroup.MID_BACK,
+            BodySide.BACK,
+            listOf(
+                NormPoint(0.360f, 0.252f),
+                NormPoint(0.500f, 0.282f),
+                NormPoint(0.640f, 0.252f),
                 NormPoint(0.634f, 0.284f),
                 NormPoint(0.500f, 0.344f),
                 NormPoint(0.366f, 0.284f),
-                NormPoint(0.346f, 0.215f),
             ),
         ),
     )
@@ -789,10 +909,10 @@ private fun DrawScope.drawAnatomicalDetails(
             // Subtle 6-pack segmentation lines inside ABS
             moveTo(px(0.50f), py(0.352f))
             lineTo(px(0.50f), py(0.495f))
-            moveTo(px(0.405f), py(0.392f))
-            lineTo(px(0.595f), py(0.392f))
-            moveTo(px(0.415f), py(0.446f))
-            lineTo(px(0.585f), py(0.446f))
+            moveTo(px(0.430f), py(0.392f))
+            lineTo(px(0.570f), py(0.392f))
+            moveTo(px(0.445f), py(0.458f))
+            lineTo(px(0.555f), py(0.458f))
             // Subtle kneecap arcs
             moveTo(px(0.348f), py(0.735f))
             quadraticTo(px(0.382f), py(0.745f), px(0.415f), py(0.735f))

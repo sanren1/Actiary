@@ -84,8 +84,8 @@ class StrengthStatsTest {
 
     @Test
     fun sameDayDuplicateExercisesCountOnceInDaysAndSumSets() {
-        val bench = exercise(1L, primary = muscleMaskOf(MuscleGroup.PECTORALS))
-        val fly = exercise(2L, primary = muscleMaskOf(MuscleGroup.PECTORALS))
+        val bench = exercise(1L, primary = muscleMaskOf(MuscleGroup.MID_CHEST))
+        val fly = exercise(2L, primary = muscleMaskOf(MuscleGroup.MID_CHEST))
         val exerciseById = listOf(bench, fly).associateBy { it.id }
 
         val days = listOf(
@@ -120,22 +120,43 @@ class StrengthStatsTest {
         val stats = computeMuscleStats(days, march, exerciseById)
         assertEquals(1, stats.ranked.size)
         val pec = stats.ranked.single()
-        assertEquals(MuscleGroup.PECTORALS, pec.muscle)
+        assertEquals(MuscleGroup.MID_CHEST, pec.muscle)
         assertEquals(2, pec.days)
         assertEquals(14, pec.totalSets)
         assertEquals(3, pec.heatLevel)
-        assertEquals(mapOf(MuscleGroup.PECTORALS to 3), stats.levels)
+        assertEquals(mapOf(MuscleGroup.MID_CHEST to 3), stats.levels)
     }
 
     @Test
-    fun secondaryMusclesExcludedFromStats() {
+    fun muscleStats_countsSecondarySeparately() {
         val bench = exercise(
             1L,
-            primary = muscleMaskOf(MuscleGroup.PECTORALS),
-            secondary = muscleMaskOf(MuscleGroup.TRICEPS, MuscleGroup.FRONT_SIDE_DELTS),
+            primary = muscleMaskOf(MuscleGroup.MID_CHEST),
+            secondary = muscleMaskOf(MuscleGroup.UPPER_CHEST, MuscleGroup.TRICEPS),
         )
-        val exerciseById = mapOf(1L to bench)
+        val days = listOf(
+            day(
+                d(2025, 3, 4),
+                DayStatus.EXERCISED,
+                entryWithLogs(d(2025, 3, 4), typeId = 8L, entryId = 1L, logs = listOf(log(1L, 1L, sets = 4))),
+            ),
+        )
+        val stats = computeMuscleStats(days, march, mapOf(1L to bench))
+        val byMuscle = stats.ranked.associateBy { it.muscle }
+        assertEquals(setOf(MuscleGroup.MID_CHEST, MuscleGroup.UPPER_CHEST, MuscleGroup.TRICEPS), byMuscle.keys)
+        assertEquals(MuscleStat(MuscleGroup.MID_CHEST, 1, 4, 0, 4, 3), byMuscle[MuscleGroup.MID_CHEST])
+        assertEquals(MuscleStat(MuscleGroup.UPPER_CHEST, 1, 0, 4, 4, 3), byMuscle[MuscleGroup.UPPER_CHEST])
+        assertEquals(4, byMuscle[MuscleGroup.TRICEPS]!!.secondarySets)
+    }
 
+    @Test
+    fun muscleStats_sameDayPrimaryAndSecondaryCountsOneDay() {
+        val bench = exercise(
+            1L,
+            primary = muscleMaskOf(MuscleGroup.MID_CHEST),
+            secondary = muscleMaskOf(MuscleGroup.TRICEPS),
+        )
+        val pushdown = exercise(2L, primary = muscleMaskOf(MuscleGroup.TRICEPS), region = BodyRegion.ARMS)
         val days = listOf(
             day(
                 d(2025, 3, 4),
@@ -144,15 +165,13 @@ class StrengthStatsTest {
                     d(2025, 3, 4),
                     typeId = 8L,
                     entryId = 1L,
-                    logs = listOf(log(1L, 1L, sets = 4)),
+                    logs = listOf(log(1L, 1L, sets = 4), log(1L, 2L, sets = 3)),
                 ),
             ),
         )
-
-        val stats = computeMuscleStats(days, march, exerciseById)
-        assertEquals(listOf(MuscleGroup.PECTORALS), stats.ranked.map { it.muscle })
-        assertFalse(MuscleGroup.TRICEPS in stats.levels)
-        assertFalse(MuscleGroup.FRONT_SIDE_DELTS in stats.levels)
+        val stats = computeMuscleStats(days, march, listOf(bench, pushdown).associateBy { it.id })
+        val triceps = stats.ranked.single { it.muscle == MuscleGroup.TRICEPS }
+        assertEquals(MuscleStat(MuscleGroup.TRICEPS, 1, 3, 4, 7, 3), triceps)
     }
 
     @Test
@@ -182,10 +201,10 @@ class StrengthStatsTest {
     }
 
     @Test
-    fun filterDaysByMuscleFiltersByPrimaryMuscleOnly() {
+    fun filterDaysByMuscle_includesSecondary() {
         val bench = exercise(
             1L,
-            primary = muscleMaskOf(MuscleGroup.PECTORALS),
+            primary = muscleMaskOf(MuscleGroup.MID_CHEST),
             secondary = muscleMaskOf(MuscleGroup.TRICEPS),
         )
         val pushdown = exercise(
@@ -214,32 +233,32 @@ class StrengthStatsTest {
         val allDays = listOf(pecOnlyDay, tricepsDay, restDay)
 
         assertEquals(allDays, filterDaysByMuscle(allDays, null, exerciseById))
-        assertEquals(listOf(tricepsDay), filterDaysByMuscle(allDays, MuscleGroup.TRICEPS, exerciseById))
-        assertEquals(listOf(pecOnlyDay), filterDaysByMuscle(allDays, MuscleGroup.PECTORALS, exerciseById))
+        assertEquals(listOf(pecOnlyDay, tricepsDay), filterDaysByMuscle(allDays, MuscleGroup.TRICEPS, exerciseById))
+        assertEquals(listOf(pecOnlyDay), filterDaysByMuscle(allDays, MuscleGroup.MID_CHEST, exerciseById))
         assertTrue(filterDaysByMuscle(allDays, MuscleGroup.QUADS, exerciseById).isEmpty())
     }
 
     @Test
     fun filterDaysByMuscleExcludesZeroSetLogs() {
-        val bench = exercise(1L, primary = muscleMaskOf(MuscleGroup.PECTORALS))
+        val bench = exercise(1L, primary = muscleMaskOf(MuscleGroup.MID_CHEST))
         val exerciseById = mapOf(1L to bench)
         val zeroSetsDay = day(
             d(2025, 3, 5),
             DayStatus.EXERCISED,
             entryWithLogs(d(2025, 3, 5), typeId = 8L, entryId = 1L, logs = listOf(log(1L, 1L, sets = 0))),
         )
-        assertTrue(filterDaysByMuscle(listOf(zeroSetsDay), MuscleGroup.PECTORALS, exerciseById).isEmpty())
+        assertTrue(filterDaysByMuscle(listOf(zeroSetsDay), MuscleGroup.MID_CHEST, exerciseById).isEmpty())
     }
 
     @Test
-    fun computeMuscleLastTrainedDaysAgoUsesPrimaryMusclesAndMostRecentDay() {
+    fun lastTrainedDaysAgo_includesSecondary() {
         val today = d(2025, 3, 15)
         val bench = exercise(
             1L,
-            primary = muscleMaskOf(MuscleGroup.PECTORALS),
+            primary = muscleMaskOf(MuscleGroup.MID_CHEST),
             secondary = muscleMaskOf(MuscleGroup.TRICEPS),
         )
-        val fly = exercise(2L, primary = muscleMaskOf(MuscleGroup.PECTORALS))
+        val fly = exercise(2L, primary = muscleMaskOf(MuscleGroup.MID_CHEST))
         val curl = exercise(3L, primary = muscleMaskOf(MuscleGroup.BICEPS), region = BodyRegion.ARMS)
         val squat = exercise(4L, primary = muscleMaskOf(MuscleGroup.QUADS, MuscleGroup.GLUTES), region = BodyRegion.LEGS)
         val exerciseById = listOf(bench, fly, curl, squat).associateBy { it.id }
@@ -257,19 +276,19 @@ class StrengthStatsTest {
         val daysAgo = computeMuscleLastTrainedDaysAgo(latestByExercise, today, exerciseById)
         assertEquals(
             mapOf(
-                MuscleGroup.PECTORALS to 1,
+                MuscleGroup.MID_CHEST to 1,
+                MuscleGroup.TRICEPS to 5,
                 MuscleGroup.BICEPS to 0,
                 MuscleGroup.QUADS to 0,
                 MuscleGroup.GLUTES to 0,
             ),
             daysAgo,
         )
-        assertFalse(MuscleGroup.TRICEPS in daysAgo)
     }
 
     @Test
     fun computeMuscleStatsRanksBySetsThenDaysThenOrdinalAndComputesHeatLevels() {
-        val pec = exercise(1L, primary = muscleMaskOf(MuscleGroup.PECTORALS))
+        val pec = exercise(1L, primary = muscleMaskOf(MuscleGroup.MID_CHEST))
         val lats = exercise(2L, primary = muscleMaskOf(MuscleGroup.LATS), region = BodyRegion.BACK)
         val biceps = exercise(3L, primary = muscleMaskOf(MuscleGroup.BICEPS), region = BodyRegion.ARMS)
         val calves = exercise(4L, primary = muscleMaskOf(MuscleGroup.CALVES), region = BodyRegion.LEGS)
@@ -321,16 +340,16 @@ class StrengthStatsTest {
         // LATS: 3 sets, 1 day, level 1
         assertEquals(
             listOf(
-                MuscleStat(MuscleGroup.PECTORALS, days = 1, totalSets = 10, heatLevel = 3),
-                MuscleStat(MuscleGroup.BICEPS, days = 2, totalSets = 6, heatLevel = 2),
-                MuscleStat(MuscleGroup.CALVES, days = 1, totalSets = 6, heatLevel = 2),
-                MuscleStat(MuscleGroup.LATS, days = 1, totalSets = 3, heatLevel = 1),
+                MuscleStat(MuscleGroup.MID_CHEST, days = 1, primarySets = 10, secondarySets = 0, totalSets = 10, heatLevel = 3),
+                MuscleStat(MuscleGroup.BICEPS, days = 2, primarySets = 6, secondarySets = 0, totalSets = 6, heatLevel = 2),
+                MuscleStat(MuscleGroup.CALVES, days = 1, primarySets = 6, secondarySets = 0, totalSets = 6, heatLevel = 2),
+                MuscleStat(MuscleGroup.LATS, days = 1, primarySets = 3, secondarySets = 0, totalSets = 3, heatLevel = 1),
             ),
             stats.ranked,
         )
         assertEquals(
             mapOf(
-                MuscleGroup.PECTORALS to 3,
+                MuscleGroup.MID_CHEST to 3,
                 MuscleGroup.BICEPS to 2,
                 MuscleGroup.CALVES to 2,
                 MuscleGroup.LATS to 1,
@@ -341,7 +360,7 @@ class StrengthStatsTest {
 
     @Test
     fun computeMuscleStatsAndFilterDaysRespectTypeFilter() {
-        val pec = exercise(1L, primary = muscleMaskOf(MuscleGroup.PECTORALS))
+        val pec = exercise(1L, primary = muscleMaskOf(MuscleGroup.MID_CHEST))
         val exerciseById = mapOf(1L to pec)
         val freeformId = 8L
         val runningId = 1L
@@ -369,10 +388,10 @@ class StrengthStatsTest {
         val days = listOf(strengthDay, runningDay)
 
         val allStats = computeMuscleStats(days, march, exerciseById, typeFilter = null)
-        assertEquals(listOf(MuscleGroup.PECTORALS), allStats.ranked.map { it.muscle })
+        assertEquals(listOf(MuscleGroup.MID_CHEST), allStats.ranked.map { it.muscle })
 
         val freeformStats = computeMuscleStats(days, march, exerciseById, typeFilter = freeformId)
-        assertEquals(listOf(MuscleGroup.PECTORALS), freeformStats.ranked.map { it.muscle })
+        assertEquals(listOf(MuscleGroup.MID_CHEST), freeformStats.ranked.map { it.muscle })
 
         val runningStats = computeMuscleStats(days, march, exerciseById, typeFilter = runningId)
         assertTrue(runningStats.ranked.isEmpty())
@@ -380,10 +399,72 @@ class StrengthStatsTest {
 
         assertEquals(
             listOf(strengthDay),
-            filterDaysByMuscle(days, MuscleGroup.PECTORALS, exerciseById, typeFilter = freeformId),
+            filterDaysByMuscle(days, MuscleGroup.MID_CHEST, exerciseById, typeFilter = freeformId),
         )
         assertTrue(
-            filterDaysByMuscle(days, MuscleGroup.PECTORALS, exerciseById, typeFilter = runningId).isEmpty(),
+            filterDaysByMuscle(days, MuscleGroup.MID_CHEST, exerciseById, typeFilter = runningId).isEmpty(),
+        )
+    }
+
+    private val focusBench = exercise(
+        1L,
+        primary = muscleMaskOf(MuscleGroup.MID_CHEST),
+        secondary = muscleMaskOf(MuscleGroup.TRICEPS),
+    )
+    private val focusSquat = exercise(2L, primary = muscleMaskOf(MuscleGroup.QUADS))
+
+    private fun strengthDay(date: LocalDate, exerciseId: Long, typeId: Long = 8L, sets: Int = 3) = day(
+        date,
+        DayStatus.EXERCISED,
+        entryWithLogs(date, typeId, entryId = date.toEpochDay(), logs = listOf(log(date.toEpochDay(), exerciseId, sets))),
+    )
+
+    @Test
+    fun focusDayMuscles_prefersToday() {
+        val today = d(2025, 3, 20)
+        val days = listOf(strengthDay(d(2025, 3, 18), 2L), strengthDay(today, 1L))
+        val result = focusDayMuscles(days, march, listOf(focusBench, focusSquat).associateBy { it.id }, today)
+        assertEquals(setOf(MuscleGroup.MID_CHEST, MuscleGroup.TRICEPS), result)
+    }
+
+    @Test
+    fun focusDayMuscles_fallsBackToLatestInRange() {
+        val today = d(2025, 3, 20)
+        val days = listOf(strengthDay(d(2025, 3, 5), 1L), strengthDay(d(2025, 3, 18), 2L))
+        val result = focusDayMuscles(days, march, listOf(focusBench, focusSquat).associateBy { it.id }, today)
+        assertEquals(setOf(MuscleGroup.QUADS), result)
+    }
+
+    @Test
+    fun focusDayMuscles_respectsTypeFilter() {
+        val today = d(2025, 3, 20)
+        val days = listOf(strengthDay(d(2025, 3, 10), 1L, typeId = 8L), strengthDay(today, 2L, typeId = 9L))
+        val result = focusDayMuscles(days, march, listOf(focusBench, focusSquat).associateBy { it.id }, today, typeFilter = 8L)
+        assertEquals(setOf(MuscleGroup.MID_CHEST, MuscleGroup.TRICEPS), result)
+    }
+
+    @Test
+    fun focusDayMuscles_emptyWhenNoStrength() {
+        val today = d(2025, 3, 20)
+        val running = day(d(2025, 3, 19), DayStatus.EXERCISED, entryWithLogs(d(2025, 3, 19), typeId = 1L))
+        val outOfRange = strengthDay(d(2025, 2, 10), 1L)
+        val result = focusDayMuscles(listOf(running, outOfRange), march, mapOf(1L to focusBench), today)
+        assertTrue(result.isEmpty())
+    }
+
+    @Test
+    fun orderMusclesForDisplay_focusFirstStableOrder() {
+        fun stat(m: MuscleGroup, sets: Int) = MuscleStat(m, 1, sets, 0, sets, 1)
+        val ranked = listOf(
+            stat(MuscleGroup.QUADS, 9),
+            stat(MuscleGroup.MID_CHEST, 8),
+            stat(MuscleGroup.BICEPS, 7),
+            stat(MuscleGroup.TRICEPS, 6),
+        )
+        val ordered = orderMusclesForDisplay(ranked, setOf(MuscleGroup.TRICEPS, MuscleGroup.MID_CHEST))
+        assertEquals(
+            listOf(MuscleGroup.MID_CHEST, MuscleGroup.TRICEPS, MuscleGroup.QUADS, MuscleGroup.BICEPS),
+            ordered.map { it.muscle },
         )
     }
 }

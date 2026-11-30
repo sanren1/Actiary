@@ -63,8 +63,8 @@ class StrengthModelTest {
                 primaryMuscles.size in 1..2,
             )
             assertTrue(
-                "secondary muscle count must be 0..2 for ${exercise.builtinKey}, got ${secondaryMuscles.size}",
-                secondaryMuscles.size in 0..2,
+                "secondary muscle count must be 0..4 for ${exercise.builtinKey}, got ${secondaryMuscles.size}",
+                secondaryMuscles.size in 0..4,
             )
 
             coveredPrimaryMuscles += primaryMuscles
@@ -97,15 +97,15 @@ class StrengthModelTest {
     fun highlightPrimaryOverridesSecondary() {
         assertEquals(emptyMap<MuscleGroup, MuscleActivation>(), computeDayMuscleHighlights(emptyList()))
 
-        val benchPress = muscleMaskOf(MuscleGroup.PECTORALS) to muscleMaskOf(MuscleGroup.FRONT_SIDE_DELTS, MuscleGroup.TRICEPS)
-        val ohp = muscleMaskOf(MuscleGroup.FRONT_SIDE_DELTS) to muscleMaskOf(MuscleGroup.TRICEPS)
+        val benchPress = muscleMaskOf(MuscleGroup.MID_CHEST) to muscleMaskOf(MuscleGroup.FRONT_DELTS, MuscleGroup.TRICEPS)
+        val ohp = muscleMaskOf(MuscleGroup.FRONT_DELTS) to muscleMaskOf(MuscleGroup.TRICEPS)
 
         val highlights = computeDayMuscleHighlights(listOf(benchPress, ohp))
 
         assertEquals(
             mapOf(
-                MuscleGroup.PECTORALS to MuscleActivation.PRIMARY,
-                MuscleGroup.FRONT_SIDE_DELTS to MuscleActivation.PRIMARY,
+                MuscleGroup.MID_CHEST to MuscleActivation.PRIMARY,
+                MuscleGroup.FRONT_DELTS to MuscleActivation.PRIMARY,
                 MuscleGroup.TRICEPS to MuscleActivation.SECONDARY,
             ),
             highlights,
@@ -148,13 +148,63 @@ class StrengthModelTest {
 
     @Test
     fun muscleMaskRoundTripAndMetadata() {
-        assertEquals(14, MuscleGroup.entries.size)
+        assertEquals(20, MuscleGroup.entries.size)
         assertEquals((1 shl MuscleGroup.entries.size) - 1, ALL_MUSCLE_MASK)
         assertEquals(
-            setOf(MuscleGroup.PECTORALS, MuscleGroup.FOREARMS, MuscleGroup.CALVES),
-            musclesFromMask(muscleMaskOf(MuscleGroup.PECTORALS, MuscleGroup.FOREARMS, MuscleGroup.CALVES)),
+            setOf(MuscleGroup.MID_CHEST, MuscleGroup.FOREARMS, MuscleGroup.CALVES),
+            musclesFromMask(muscleMaskOf(MuscleGroup.MID_CHEST, MuscleGroup.FOREARMS, MuscleGroup.CALVES)),
         )
         assertEquals(emptySet<MuscleGroup>(), musclesFromMask(0))
         assertEquals(MuscleGroup.entries.toSet(), musclesFromMask(ALL_MUSCLE_MASK))
+    }
+
+    @Test
+    fun expandLegacyMask_expandsSplitBits() {
+        assertEquals((1 shl 0) or (1 shl 14) or (1 shl 15), expandLegacyMask(1 shl 0))
+        assertEquals((1 shl 9) or (1 shl 16) or (1 shl 17), expandLegacyMask(1 shl 9))
+        assertEquals((1 shl 1) or (1 shl 18), expandLegacyMask(1 shl 1))
+        assertEquals((1 shl 4) or (1 shl 19), expandLegacyMask(1 shl 4))
+        assertEquals(1 shl 10, expandLegacyMask(1 shl 10))
+    }
+
+    @Test
+    fun expandLegacyMasks_removesOverlap() {
+        val (primary, secondary) = expandLegacyMasks(1 shl 0, (1 shl 0) or (1 shl 7))
+        assertEquals((1 shl 0) or (1 shl 14) or (1 shl 15), primary)
+        assertEquals(1 shl 7, secondary)
+    }
+
+    @Test
+    fun muscleGroup_bitsUniqueAndWithin20() {
+        assertEquals(20, MuscleGroup.entries.size)
+        assertEquals(20, MuscleGroup.entries.map { it.bit }.toSet().size)
+        assertTrue(MuscleGroup.entries.all { it.bit in 0 until 20 })
+    }
+
+    @Test
+    fun catalog_subdividedMuscles() {
+        val byKey = BuiltinStrengthCatalog.exercises.associateBy { it.builtinKey }
+        fun primary(key: String) = musclesFromMask(byKey.getValue(key).primaryMuscleMask)
+        fun secondary(key: String) = musclesFromMask(byKey.getValue(key).secondaryMuscleMask)
+
+        assertEquals(setOf(MuscleGroup.UPPER_CHEST), primary("incline_barbell_bench_press"))
+        assertTrue(MuscleGroup.LOWER_CHEST in primary("decline_barbell_bench_press"))
+        assertTrue(MuscleGroup.LOWER_CHEST in primary("chest_dip"))
+        assertEquals(setOf(MuscleGroup.MID_CHEST), primary("barbell_bench_press"))
+        assertTrue(secondary("barbell_bench_press").containsAll(setOf(MuscleGroup.UPPER_CHEST, MuscleGroup.LOWER_CHEST)))
+        for (key in listOf("crunch", "cable_crunch")) assertEquals(setOf(MuscleGroup.UPPER_ABS), primary(key))
+        for (key in listOf("hanging_leg_raise", "captains_chair_leg_raise", "lying_leg_raise")) {
+            assertTrue(MuscleGroup.LOWER_ABS in primary(key))
+        }
+        for (key in listOf("side_plank", "russian_twist")) assertTrue(MuscleGroup.OBLIQUES in primary(key))
+        for (key in listOf("barbell_shrug", "dumbbell_shrug")) assertEquals(setOf(MuscleGroup.UPPER_TRAPS), primary(key))
+        for (key in listOf("barbell_row", "pendlay_row", "one_arm_dumbbell_row", "seated_cable_row", "t_bar_row", "chest_supported_row", "inverted_row")) {
+            assertTrue(MuscleGroup.MID_BACK in primary(key))
+        }
+        for (key in listOf("dumbbell_lateral_raise", "cable_lateral_raise")) assertEquals(setOf(MuscleGroup.SIDE_DELTS), primary(key))
+        for (key in listOf("overhead_barbell_press", "seated_barbell_shoulder_press", "dumbbell_shoulder_press", "arnold_press", "machine_shoulder_press")) {
+            assertTrue(MuscleGroup.FRONT_DELTS in primary(key))
+            assertTrue(MuscleGroup.SIDE_DELTS in secondary(key))
+        }
     }
 }

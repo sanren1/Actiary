@@ -3,6 +3,7 @@ package com.actiary.data.backup
 import com.actiary.data.db.ExerciseTypeEntity
 import com.actiary.data.db.StrengthExerciseEntity
 import com.actiary.data.db.WorkoutPlanEntity
+import com.actiary.domain.BuiltinStrengthCatalog
 import java.util.Locale
 
 data class LocalSnapshot(
@@ -127,3 +128,9 @@ private fun planImport(local: LocalSnapshot, backup: BackupData, overwrite: Bool
 
 private fun normalizedExerciseKey(nameZh: String, nameEn: String): String =
     nameZh.trim().ifEmpty { nameEn.trim() }.lowercase(Locale.ROOT)
+
+/** Built-in rows always take the current seed muscle tags, whatever the backup carried. */
+internal fun BackupStrengthExercise.withCurrentSeedMasks(): BackupStrengthExercise {
+    val seed = BuiltinStrengthCatalog.exercises.firstOrNull { it.builtinKey == builtinKey } ?: return this
+    return copy(primaryMuscleMask = seed.primaryMuscleMask, secondaryMuscleMask = seed.secondaryMuscleMask)
+}

@@ -7,6 +7,7 @@ import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.actiary.domain.BuiltinStrengthCatalog
+import com.actiary.domain.expandLegacyMasks
 
 internal const val ACTIARY_DATABASE_NAME = "actiary.db"
 
@@ -21,7 +22,7 @@ internal const val ACTIARY_DATABASE_NAME = "actiary.db"
         WorkoutPlanItemEntity::class,
         StrengthLogItemEntity::class,
     ],
-    version = 9,
+    version = 10,
     exportSchema = true,
 )
 abstract class ActiaryDatabase : RoomDatabase() {
@@ -178,6 +179,31 @@ abstract class ActiaryDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_9_10 = object : Migration(9, 10) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                class Row(val id: Long, val key: String?, val primary: Int, val secondary: Int)
+                val rows = db.query("SELECT id, builtinKey, primaryMuscleMask, secondaryMuscleMask FROM strength_exercise").use { c ->
+                    buildList {
+                        while (c.moveToNext()) add(Row(c.getLong(0), if (c.isNull(1)) null else c.getString(1), c.getInt(2), c.getInt(3)))
+                    }
+                }
+                // shortcut: reads live catalog; a later seed change needs its own migration
+                val seeds = BuiltinStrengthCatalog.exercises.associateBy { it.builtinKey }
+                for (row in rows) {
+                    val seed = row.key?.let(seeds::get)
+                    val (primary, secondary) = if (seed != null) {
+                        seed.primaryMuscleMask to seed.secondaryMuscleMask
+                    } else {
+                        expandLegacyMasks(row.primary, row.secondary)
+                    }
+                    db.execSQL(
+                        "UPDATE strength_exercise SET primaryMuscleMask = ?, secondaryMuscleMask = ? WHERE id = ?",
+                        arrayOf<Any?>(primary, secondary, row.id),
+                    )
+                }
+            }
+        }
+
         fun seedBuiltinTypes(db: SupportSQLiteDatabase) {
             BUILTIN_TYPE_KEYS.forEachIndexed { i, key ->
                 val hasDistance = if (key in DISTANCE_TYPE_KEYS) 1 else 0
@@ -272,5 +298,6 @@ fun ActiaryDatabase.Companion.build(context: Context): ActiaryDatabase =
             ActiaryDatabase.MIGRATION_6_7,
             ActiaryDatabase.MIGRATION_7_8,
             ActiaryDatabase.MIGRATION_8_9,
+            ActiaryDatabase.MIGRATION_9_10,
         )
         .build()

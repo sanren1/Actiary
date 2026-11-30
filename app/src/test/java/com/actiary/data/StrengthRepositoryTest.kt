@@ -218,7 +218,7 @@ class StrengthRepositoryTest {
         val exId = repo.addCustomExercise(
             name = "Cable Fly",
             region = BodyRegion.CHEST,
-            primaryMuscleMask = muscleMaskOf(MuscleGroup.PECTORALS),
+            primaryMuscleMask = muscleMaskOf(MuscleGroup.MID_CHEST),
         )
         val planId = repo.createPlan("Push", listOf(PlanItemInput(exId, 4, 12, 15f)))
 
@@ -232,7 +232,7 @@ class StrengthRepositoryTest {
         val exId = repo.addCustomExercise(
             name = "Landmine Press",
             region = BodyRegion.SHOULDERS,
-            primaryMuscleMask = muscleMaskOf(MuscleGroup.FRONT_SIDE_DELTS),
+            primaryMuscleMask = muscleMaskOf(MuscleGroup.FRONT_DELTS),
         )
         val planId = repo.createPlan("Upper", listOf(PlanItemInput(exId, 4, 10, 40f)))
         dao.strengthLogs.value = listOf(
@@ -254,7 +254,7 @@ class StrengthRepositoryTest {
                 nameZh = "杠铃平板卧推",
                 nameEn = "Barbell Bench Press",
                 bodyRegion = BodyRegion.CHEST.key,
-                primaryMuscleMask = muscleMaskOf(MuscleGroup.PECTORALS),
+                primaryMuscleMask = muscleMaskOf(MuscleGroup.MID_CHEST),
                 secondaryMuscleMask = muscleMaskOf(MuscleGroup.TRICEPS),
                 defaultSets = 4,
                 defaultReps = 10,
@@ -295,7 +295,7 @@ class StrengthRepositoryTest {
 
     @Test fun addCustomExerciseValidatesStripsOverlapAndClamps() = runBlocking {
         try {
-            repo.addCustomExercise("   ", BodyRegion.CHEST, muscleMaskOf(MuscleGroup.PECTORALS))
+            repo.addCustomExercise("   ", BodyRegion.CHEST, muscleMaskOf(MuscleGroup.MID_CHEST))
             fail("Expected blank name to be rejected")
         } catch (_: IllegalArgumentException) {
         }
@@ -312,7 +312,7 @@ class StrengthRepositoryTest {
         } catch (_: IllegalArgumentException) {
         }
 
-        val pecs = muscleMaskOf(MuscleGroup.PECTORALS)
+        val pecs = muscleMaskOf(MuscleGroup.MID_CHEST)
         val triceps = muscleMaskOf(MuscleGroup.TRICEPS)
         val id = repo.addCustomExercise(
             name = "  Weighted Dip  ",
@@ -334,7 +334,7 @@ class StrengthRepositoryTest {
     }
 
     @Test fun planCrudAndLatestFreeformPlanId() = runBlocking {
-        val ex1 = repo.addCustomExercise("Ex1", BodyRegion.CHEST, muscleMaskOf(MuscleGroup.PECTORALS))
+        val ex1 = repo.addCustomExercise("Ex1", BodyRegion.CHEST, muscleMaskOf(MuscleGroup.MID_CHEST))
         val ex2 = repo.addCustomExercise("Ex2", BodyRegion.BACK, muscleMaskOf(MuscleGroup.LATS))
 
         val p1 = repo.createPlan("  Day A  ", listOf(PlanItemInput(ex1, 4, 10, 50f)))
@@ -362,7 +362,7 @@ class StrengthRepositoryTest {
     }
 
     @Test fun updatePlanAllowsNullNameForBuiltinLocalization() = runBlocking {
-        val exId = repo.addCustomExercise("Push-Up", BodyRegion.CHEST, muscleMaskOf(MuscleGroup.PECTORALS))
+        val exId = repo.addCustomExercise("Push-Up", BodyRegion.CHEST, muscleMaskOf(MuscleGroup.MID_CHEST))
         val builtinPlanId = dao.insertPlan(WorkoutPlanEntity(builtinKey = "push", name = null, sortOrder = 0))
 
         repo.updatePlan(builtinPlanId, null, listOf(PlanItemInput(exId, 3, 15, null)))
@@ -375,7 +375,7 @@ class StrengthRepositoryTest {
         val id = repo.addCustomExercise(
             name = "L-Sit Hold",
             region = BodyRegion.ABS,
-            primaryMuscleMask = muscleMaskOf(MuscleGroup.ABS),
+            primaryMuscleMask = muscleMaskOf(MuscleGroup.UPPER_ABS),
             defaultSets = 3,
             defaultReps = 30,
             isTimed = true,
@@ -387,7 +387,7 @@ class StrengthRepositoryTest {
             id = id,
             name = "L-Sit Reps",
             region = BodyRegion.ABS,
-            primaryMuscleMask = muscleMaskOf(MuscleGroup.ABS),
+            primaryMuscleMask = muscleMaskOf(MuscleGroup.UPPER_ABS),
             defaultSets = 4,
             defaultReps = 12,
             isTimed = false,

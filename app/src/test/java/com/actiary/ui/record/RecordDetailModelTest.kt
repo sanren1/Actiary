@@ -129,8 +129,8 @@ class RecordDetailModelTest {
             nameZh = "杠铃平板卧推",
             nameEn = "Barbell Bench Press",
             bodyRegion = "chest",
-            primaryMuscleMask = muscleMaskOf(MuscleGroup.PECTORALS),
-            secondaryMuscleMask = muscleMaskOf(MuscleGroup.FRONT_SIDE_DELTS, MuscleGroup.TRICEPS),
+            primaryMuscleMask = muscleMaskOf(MuscleGroup.MID_CHEST),
+            secondaryMuscleMask = muscleMaskOf(MuscleGroup.FRONT_DELTS, MuscleGroup.TRICEPS),
             defaultSets = 4,
             defaultReps = 10,
         )
@@ -141,7 +141,7 @@ class RecordDetailModelTest {
             nameEn = "Legacy Dip",
             bodyRegion = "arms",
             primaryMuscleMask = muscleMaskOf(MuscleGroup.TRICEPS),
-            secondaryMuscleMask = muscleMaskOf(MuscleGroup.PECTORALS),
+            secondaryMuscleMask = muscleMaskOf(MuscleGroup.MID_CHEST),
             defaultSets = 3,
             defaultReps = 15,
             archived = true,
@@ -152,7 +152,7 @@ class RecordDetailModelTest {
             nameZh = "平板支撑",
             nameEn = "Plank",
             bodyRegion = "abs",
-            primaryMuscleMask = muscleMaskOf(MuscleGroup.ABS),
+            primaryMuscleMask = muscleMaskOf(MuscleGroup.UPPER_ABS),
             secondaryMuscleMask = 0,
             defaultSets = 3,
             defaultReps = 60,
@@ -191,10 +191,10 @@ class RecordDetailModelTest {
         )
         assertEquals(
             mapOf(
-                MuscleGroup.PECTORALS to MuscleActivation.PRIMARY,
+                MuscleGroup.MID_CHEST to MuscleActivation.PRIMARY,
                 MuscleGroup.TRICEPS to MuscleActivation.PRIMARY,
-                MuscleGroup.ABS to MuscleActivation.PRIMARY,
-                MuscleGroup.FRONT_SIDE_DELTS to MuscleActivation.SECONDARY,
+                MuscleGroup.UPPER_ABS to MuscleActivation.PRIMARY,
+                MuscleGroup.FRONT_DELTS to MuscleActivation.SECONDARY,
             ),
             detailZh.entries.single().muscleActivations,
         )
@@ -239,13 +239,13 @@ class RecordDetailModelTest {
     }
 
     @Test fun buildStrengthSummaryTextFormatsMusclesAndCounts() {
-        val chest = StrengthExerciseEntity(1, null, "卧推", "Bench", "chest", muscleMaskOf(MuscleGroup.PECTORALS), 0, 4, 10)
-        val fly = StrengthExerciseEntity(2, null, "飞鸟", "Fly", "chest", muscleMaskOf(MuscleGroup.PECTORALS), 0, 3, 12)
+        val chest = StrengthExerciseEntity(1, null, "卧推", "Bench", "chest", muscleMaskOf(MuscleGroup.MID_CHEST), 0, 4, 10)
+        val fly = StrengthExerciseEntity(2, null, "飞鸟", "Fly", "chest", muscleMaskOf(MuscleGroup.MID_CHEST), 0, 3, 12)
         val tri = StrengthExerciseEntity(3, null, "下压", "Pushdown", "arms", muscleMaskOf(MuscleGroup.TRICEPS), 0, 3, 12)
         val exercises = listOf(chest, fly, tri).associateBy { it.id }
 
         val muscleNames = mapOf(
-            MuscleGroup.PECTORALS to "胸大肌",
+            MuscleGroup.MID_CHEST to "胸大肌",
             MuscleGroup.TRICEPS to "肱三头肌",
         )
 

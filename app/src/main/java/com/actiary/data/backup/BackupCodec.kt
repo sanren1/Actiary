@@ -13,6 +13,7 @@ import com.actiary.domain.DayDraft
 import com.actiary.domain.WORKOUT_METRIC_MASK
 import com.actiary.domain.WorkoutMetric
 import com.actiary.domain.WorkoutMetrics
+import com.actiary.domain.expandLegacyMasks
 import com.actiary.domain.roundedWorkoutMinutes
 import org.json.JSONArray
 import org.json.JSONException
@@ -180,14 +181,22 @@ fun parseBackup(json: String): BackupData {
         val days = unique(records.map { it.epochDay }, "record dates")
 
         val strengthExercises = root.optionalRows("strengthExercises") {
+            val rawPrimary = int("primaryMuscleMask")
+            val rawSecondary = int("secondaryMuscleMask")
+            // Formats <= 3 use the 14-bit layout; expand before validation.
+            if (format <= 3 && ((rawPrimary or rawSecondary) and ((1 shl 14) - 1).inv()) != 0) {
+                invalid("Invalid legacy muscle mask")
+            }
+            val (primary, secondary) =
+                if (format <= 3) expandLegacyMasks(rawPrimary, rawSecondary) else rawPrimary to rawSecondary
             BackupStrengthExercise(
                 id = id("id"),
                 builtinKey = optionalString("builtinKey"),
                 nameZh = string("nameZh"),
                 nameEn = string("nameEn"),
                 bodyRegion = string("bodyRegion"),
-                primaryMuscleMask = int("primaryMuscleMask"),
-                secondaryMuscleMask = int("secondaryMuscleMask"),
+                primaryMuscleMask = primary,
+                secondaryMuscleMask = secondary,
                 defaultSets = int("defaultSets"),
                 defaultReps = int("defaultReps"),
                 archived = bool("archived"),

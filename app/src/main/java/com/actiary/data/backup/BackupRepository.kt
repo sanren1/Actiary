@@ -193,7 +193,7 @@ class BackupRepository(
                     exerciseIds = plan.strengthExerciseMap.mapValues { (_, target) ->
                         when (target) {
                             is StrengthExerciseTarget.Create -> createdExerciseIds.getOrPut(target.spec.id) {
-                                val ex = target.spec
+                                val ex = target.spec.withCurrentSeedMasks()
                                 strengthDao.insertExercise(
                                     StrengthExerciseEntity(
                                         builtinKey = ex.builtinKey,

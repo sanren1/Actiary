@@ -14,16 +14,22 @@ import com.actiary.domain.formatWeightKg
 
 @StringRes
 fun MuscleGroup.labelRes(): Int = when (this) {
-    MuscleGroup.PECTORALS -> R.string.muscle_pectorals
-    MuscleGroup.UPPER_BACK -> R.string.muscle_upper_back
+    MuscleGroup.UPPER_CHEST -> R.string.muscle_upper_chest
+    MuscleGroup.MID_CHEST -> R.string.muscle_mid_chest
+    MuscleGroup.LOWER_CHEST -> R.string.muscle_lower_chest
+    MuscleGroup.UPPER_TRAPS -> R.string.muscle_upper_traps
+    MuscleGroup.MID_BACK -> R.string.muscle_mid_back
     MuscleGroup.LATS -> R.string.muscle_lats
     MuscleGroup.LOWER_BACK -> R.string.muscle_lower_back
-    MuscleGroup.FRONT_SIDE_DELTS -> R.string.muscle_front_side_delts
+    MuscleGroup.FRONT_DELTS -> R.string.muscle_front_delts
+    MuscleGroup.SIDE_DELTS -> R.string.muscle_side_delts
     MuscleGroup.REAR_DELTS -> R.string.muscle_rear_delts
     MuscleGroup.BICEPS -> R.string.muscle_biceps
     MuscleGroup.TRICEPS -> R.string.muscle_triceps
     MuscleGroup.FOREARMS -> R.string.muscle_forearms
-    MuscleGroup.ABS -> R.string.muscle_abs
+    MuscleGroup.UPPER_ABS -> R.string.muscle_upper_abs
+    MuscleGroup.LOWER_ABS -> R.string.muscle_lower_abs
+    MuscleGroup.OBLIQUES -> R.string.muscle_obliques
     MuscleGroup.QUADS -> R.string.muscle_quads
     MuscleGroup.HAMSTRINGS -> R.string.muscle_hamstrings
     MuscleGroup.GLUTES -> R.string.muscle_glutes

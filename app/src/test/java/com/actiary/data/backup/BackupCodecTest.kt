@@ -153,14 +153,15 @@ class BackupCodecTest {
         assertEquals(1, parseBackup(json).format)
         assertEquals(2, parseBackup(json.replace("\"format\": 1", "\"format\": 2")).format)
         assertEquals(3, parseBackup(json.replace("\"format\": 1", "\"format\": 3")).format)
-        reject(json.replace("\"format\": 1", "\"format\": 4"))
+        assertEquals(4, parseBackup(json.replace("\"format\": 1", "\"format\": 4")).format)
+        reject(json.replace("\"format\": 1", "\"format\": 5"))
         reject(json.replace("\"format\": 1", "\"format\": 0"))
     }
 
     @Test fun exportWritesCurrentFormatAndRoundTrips() {
-        assertEquals(3, BACKUP_FORMAT)
-        val data = parseBackup(json.replace("\"format\": 1", "\"format\": 3"))
-        assertEquals(3, JSONObject(data.toJson()).getInt("format"))
+        assertEquals(4, BACKUP_FORMAT)
+        val data = parseBackup(json.replace("\"format\": 1", "\"format\": 4"))
+        assertEquals(4, JSONObject(data.toJson()).getInt("format"))
         assertEquals(data, parseBackup(data.toJson()))
     }
 
@@ -168,13 +169,47 @@ class BackupCodecTest {
         val data = v3SampleBackup()
         val encoded = data.toJson()
         val parsed = parseBackup(encoded)
-        assertEquals(3, parsed.format)
+        assertEquals(4, parsed.format)
         assertEquals(data, parsed)
         assertEquals(201L, parsed.entries.single().planId)
         assertNull(parsed.strengthLogs[0].weightKg)
         assertEquals(22.5f, parsed.strengthLogs[1].weightKg)
         assertFalse(parsed.strengthExercises[0].isTimed)
         assertTrue(parsed.strengthExercises[1].isTimed)
+    }
+
+    private fun customExerciseJson(format: Int, primary: Int, secondary: Int): String {
+        val o = JSONObject(v3SampleBackup().toJson()).put("format", format)
+        o.getJSONArray("strengthExercises").getJSONObject(1)
+            .put("primaryMuscleMask", primary).put("secondaryMuscleMask", secondary)
+        return o.toString()
+    }
+
+    @Test fun decodeV3_expandsCustomExerciseMasks() {
+        val ex = parseBackup(customExerciseJson(3, 1 shl 9, 1 shl 0)).strengthExercises[1]
+        assertEquals((1 shl 9) or (1 shl 16) or (1 shl 17), ex.primaryMuscleMask)
+        assertEquals((1 shl 0) or (1 shl 14) or (1 shl 15), ex.secondaryMuscleMask)
+    }
+
+    @Test fun decodeV3_rejectsBitsAbove13() {
+        reject(customExerciseJson(3, 1 shl 9, 1 shl 14))
+        reject(customExerciseJson(3, 1 shl 19, 0))
+    }
+
+    @Test fun decodeV4_keepsMasks() {
+        val ex = parseBackup(customExerciseJson(4, 1 shl 14, 1 shl 9)).strengthExercises[1]
+        assertEquals(1 shl 14, ex.primaryMuscleMask)
+        assertEquals(1 shl 9, ex.secondaryMuscleMask)
+    }
+
+    @Test fun importBuiltinExercise_usesCurrentSeed() {
+        val seed = com.actiary.domain.BuiltinStrengthCatalog.exercises.first { it.builtinKey == "barbell_bench_press" }
+        val old = v3SampleBackup().strengthExercises[0].copy(primaryMuscleMask = 1 shl 0, secondaryMuscleMask = 1 shl 7)
+        val fixed = old.withCurrentSeedMasks()
+        assertEquals(seed.primaryMuscleMask, fixed.primaryMuscleMask)
+        assertEquals(seed.secondaryMuscleMask, fixed.secondaryMuscleMask)
+        val custom = v3SampleBackup().strengthExercises[1]
+        assertEquals(custom, custom.withCurrentSeedMasks())
     }
 
     @Test fun v3WithoutIsTimedDefaultsToFalseAndRejectsNonBoolean() {
@@ -224,7 +259,7 @@ class BackupCodecTest {
 
         // secondaryMuscleMask out of range
         val overflowSecondary = JSONObject(base).apply {
-            getJSONArray("strengthExercises").getJSONObject(0).put("secondaryMuscleMask", 1 shl 14)
+            getJSONArray("strengthExercises").getJSONObject(0).put("secondaryMuscleMask", 1 shl 20)
         }
         reject(overflowSecondary.toString())
 
@@ -352,7 +387,7 @@ class BackupCodecTest {
                 nameZh = "杠铃平板卧推",
                 nameEn = "Barbell Bench Press",
                 bodyRegion = "chest",
-                primaryMuscleMask = muscleMaskOf(MuscleGroup.PECTORALS),
+                primaryMuscleMask = muscleMaskOf(MuscleGroup.MID_CHEST),
                 secondaryMuscleMask = muscleMaskOf(MuscleGroup.TRICEPS),
                 defaultSets = 4,
                 defaultReps = 10,
@@ -364,7 +399,7 @@ class BackupCodecTest {
                 nameZh = "器械夹胸",
                 nameEn = "Machine Fly",
                 bodyRegion = "chest",
-                primaryMuscleMask = muscleMaskOf(MuscleGroup.PECTORALS),
+                primaryMuscleMask = muscleMaskOf(MuscleGroup.MID_CHEST),
                 secondaryMuscleMask = 0,
                 defaultSets = 3,
                 defaultReps = 12,

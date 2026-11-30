@@ -65,12 +65,12 @@ class ImportPlannerTest {
         val localExercises = listOf(
             StrengthExerciseEntity(
                 id = 1, builtinKey = "barbell_bench_press", nameZh = "杠铃平板卧推", nameEn = "Barbell Bench Press",
-                bodyRegion = "chest", primaryMuscleMask = muscleMaskOf(MuscleGroup.PECTORALS),
+                bodyRegion = "chest", primaryMuscleMask = muscleMaskOf(MuscleGroup.MID_CHEST),
                 secondaryMuscleMask = muscleMaskOf(MuscleGroup.TRICEPS), defaultSets = 4, defaultReps = 10, archived = true,
             ),
             StrengthExerciseEntity(
                 id = 2, builtinKey = null, nameZh = "Cable Fly", nameEn = "Cable Fly",
-                bodyRegion = "chest", primaryMuscleMask = muscleMaskOf(MuscleGroup.PECTORALS),
+                bodyRegion = "chest", primaryMuscleMask = muscleMaskOf(MuscleGroup.MID_CHEST),
                 secondaryMuscleMask = 0, defaultSets = 3, defaultReps = 12, archived = false,
             ),
         )
@@ -89,17 +89,17 @@ class ImportPlannerTest {
 
         val incomingBench = BackupStrengthExercise(
             id = 501, builtinKey = "barbell_bench_press", nameZh = "杠铃平板卧推", nameEn = "Barbell Bench Press",
-            bodyRegion = "chest", primaryMuscleMask = muscleMaskOf(MuscleGroup.PECTORALS),
+            bodyRegion = "chest", primaryMuscleMask = muscleMaskOf(MuscleGroup.MID_CHEST),
             secondaryMuscleMask = muscleMaskOf(MuscleGroup.TRICEPS), defaultSets = 4, defaultReps = 10, archived = false,
         )
         val incomingCollidingCustom = BackupStrengthExercise(
             id = 502, builtinKey = null, nameZh = "  cable fly  ", nameEn = "Cable Fly",
-            bodyRegion = "chest", primaryMuscleMask = muscleMaskOf(MuscleGroup.PECTORALS),
+            bodyRegion = "chest", primaryMuscleMask = muscleMaskOf(MuscleGroup.MID_CHEST),
             secondaryMuscleMask = 0, defaultSets = 5, defaultReps = 8, archived = false,
         )
         val incomingNewCustom = BackupStrengthExercise(
             id = 503, builtinKey = null, nameZh = "地雷管推举", nameEn = "Landmine Press",
-            bodyRegion = "shoulders", primaryMuscleMask = muscleMaskOf(MuscleGroup.FRONT_SIDE_DELTS),
+            bodyRegion = "shoulders", primaryMuscleMask = muscleMaskOf(MuscleGroup.FRONT_DELTS),
             secondaryMuscleMask = 0, defaultSets = 3, defaultReps = 10, archived = false,
         )
 
@@ -197,7 +197,7 @@ class ImportPlannerTest {
     @Test fun overwriteWithV3BackupReplacesPlansExercisesAndLogs() {
         val ex = BackupStrengthExercise(
             id = 101, builtinKey = "barbell_bench_press", nameZh = "杠铃平板卧推", nameEn = "Barbell Bench Press",
-            bodyRegion = "chest", primaryMuscleMask = muscleMaskOf(MuscleGroup.PECTORALS),
+            bodyRegion = "chest", primaryMuscleMask = muscleMaskOf(MuscleGroup.MID_CHEST),
             secondaryMuscleMask = 0, defaultSets = 4, defaultReps = 10, archived = false,
         )
         val customPlan = BackupWorkoutPlan(
@@ -214,7 +214,7 @@ class ImportPlannerTest {
             strengthExercises = listOf(
                 StrengthExerciseEntity(
                     id = 1, builtinKey = "barbell_bench_press", nameZh = "杠铃平板卧推", nameEn = "Barbell Bench Press",
-                    bodyRegion = "chest", primaryMuscleMask = muscleMaskOf(MuscleGroup.PECTORALS),
+                    bodyRegion = "chest", primaryMuscleMask = muscleMaskOf(MuscleGroup.MID_CHEST),
                     secondaryMuscleMask = 0, defaultSets = 4, defaultReps = 10, archived = true,
                 ),
             ),

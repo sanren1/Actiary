@@ -10,6 +10,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 import java.lang.reflect.Proxy
+import android.database.Cursor
+import com.actiary.domain.MuscleGroup
 
 class StrengthMigrationTest {
 
@@ -277,5 +279,58 @@ class StrengthMigrationTest {
             "UPDATE strength_exercise SET isTimed = 1 WHERE builtinKey IN ('plank','side_plank','wall_sit','dead_hang','hollow_body_hold')",
             ddls[1],
         )
+    }
+
+    @Test
+    fun migrate9To10_remapsMuscles() {
+        val seed = BuiltinStrengthCatalog.exercises.single { it.builtinKey == "incline_barbell_bench_press" }
+        val quads = 1 shl MuscleGroup.QUADS.bit
+        // rows: id, builtinKey, primary, secondary
+        val rows: List<List<Any?>> = listOf(
+            listOf(1L, "incline_barbell_bench_press", 1, 0),
+            listOf(2L, null, 1, 128),
+            listOf(3L, null, quads, 0),
+            listOf(4L, "removed_key", 1, 0),
+        )
+        val statements = mutableListOf<RecordedSql>()
+        val db = Proxy.newProxyInstance(
+            SupportSQLiteDatabase::class.java.classLoader,
+            arrayOf(SupportSQLiteDatabase::class.java),
+        ) { _, method, args ->
+            when (method.name) {
+                "execSQL" -> {
+                    statements += RecordedSql(args[0] as String, (args[1] as Array<*>).toList())
+                    null
+                }
+                "query" -> {
+                    var pos = -1
+                    Proxy.newProxyInstance(
+                        Cursor::class.java.classLoader,
+                        arrayOf(Cursor::class.java),
+                    ) { _, m, a ->
+                        when (m.name) {
+                            "moveToNext" -> ++pos < rows.size
+                            "getLong" -> (rows[pos][a[0] as Int] as Number).toLong()
+                            "getInt" -> (rows[pos][a[0] as Int] as Number).toInt()
+                            "getString" -> rows[pos][a[0] as Int] as String?
+                            "isNull" -> rows[pos][a[0] as Int] == null
+                            "close" -> null
+                            else -> error("Unexpected Cursor call: ${m.name}")
+                        }
+                    }
+                }
+                else -> error("Unexpected SupportSQLiteDatabase call: ${method.name}")
+            }
+        } as SupportSQLiteDatabase
+
+        ActiaryDatabase.MIGRATION_9_10.migrate(db)
+
+        val updates = statements.associate { (it.args[2] as Long) to (it.args[0] as Int to it.args[1] as Int) }
+        assertEquals(4, statements.size)
+        assertEquals(seed.primaryMuscleMask to seed.secondaryMuscleMask, updates[1L])
+        assertEquals(((1 shl 0) or (1 shl 14) or (1 shl 15)) to 128, updates[2L])
+        assertEquals(quads to 0, updates[3L])
+        // unknown builtin key is expanded like a custom row
+        assertEquals(((1 shl 0) or (1 shl 14) or (1 shl 15)) to 0, updates[4L])
     }
 }

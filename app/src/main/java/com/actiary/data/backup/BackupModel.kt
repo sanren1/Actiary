@@ -3,7 +3,7 @@ package com.actiary.data.backup
 import com.actiary.data.db.DayStatus
 import com.actiary.domain.WorkoutMetrics
 
-const val BACKUP_FORMAT = 3
+const val BACKUP_FORMAT = 4
 
 data class BackupData(
     val format: Int,
