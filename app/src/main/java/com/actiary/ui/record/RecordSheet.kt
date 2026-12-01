@@ -1183,7 +1183,7 @@ private fun EntryFields(
 }
 
 @Composable
-private fun NumberField(label: String, value: String, modifier: Modifier, keyboard: KeyboardType, onChange: (String) -> Unit) {
+internal fun NumberField(label: String, value: String, modifier: Modifier, keyboard: KeyboardType, onChange: (String) -> Unit) {
     val t = LocalThemeTokens.current
     val isP5 = LocalUiStyle.current == UiStyle.PERSONA_5
     val p5 = LocalP5Tokens.current

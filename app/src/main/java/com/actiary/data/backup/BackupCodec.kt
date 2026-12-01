@@ -99,6 +99,12 @@ fun BackupData.toJson(): String = obj(
             "sortOrder" to it.sortOrder,
         )
     },
+    "dietEntries" to dietEntries.encode {
+        obj("epochDay" to it.epochDay, "foodName" to it.foodName, "calories" to it.calories, "amount" to it.amount,
+            "unit" to it.unit, "kcalPerUnit" to it.kcalPerUnit, "sortOrder" to it.sortOrder, "createdAt" to it.createdAt)
+    },
+    "dietTrackingEnabled" to dietTrackingEnabled,
+    "dailyCalorieGoal" to dailyCalorieGoal,
 ).toString()
 
 private val BUILTIN_STRENGTH_EXERCISE_KEYS = BuiltinStrengthCatalog.exercises.mapTo(hashSetOf()) { it.builtinKey }
@@ -281,6 +287,14 @@ fun parseBackup(json: String): BackupData {
             )
         }
 
+        val dietEntries = root.optionalRows("dietEntries") {
+            val name = string("foodName")
+            val calories = int("calories")
+            if (name.isBlank() || calories < 0) invalid("Invalid diet entry")
+            BackupDietEntry(epochDay(), name, calories, optionalFloat("amount"), optionalString("unit"),
+                optionalFloat("kcalPerUnit"), int("sortOrder"), long("createdAt"))
+        }
+
         val photos = root.rows("photos") {
             val day = epochDay()
             val name = string("fileName")
@@ -303,6 +317,8 @@ fun parseBackup(json: String): BackupData {
         return BackupData(
             format, version, root.long("exportedAt"), values, types, records, entries, photos,
             strengthExercises, workoutPlans, strengthLogs,
+            dietEntries, root.optionalBool("dietTrackingEnabled"),
+            if (root.isNull("dailyCalorieGoal")) null else root.int("dailyCalorieGoal"),
         ).also { it.validateLocalRows() }
     } catch (e: JSONException) {
         throw BackupFormatException("Malformed backup JSON", e)
@@ -342,6 +358,11 @@ private fun JSONObject.int(key: String): Int = long(key).takeIf { it in Int.MIN_
 private fun JSONObject.id(key: String): Long = long(key).takeIf { it > 0 } ?: invalid("Invalid ID: $key")
 
 private fun JSONObject.optionalId(key: String): Long? = if (isNull(key)) null else id(key)
+
+private fun JSONObject.optionalFloat(key: String): Float? = if (isNull(key)) null else {
+    val value = (get(key) as? Number)?.toFloat() ?: invalid("Expected number: $key")
+    value.takeIf { it.isFinite() && it >= 0f } ?: invalid("Number out of range: $key")
+}
 
 private fun JSONObject.optionalWeightKg(key: String): Float? = if (isNull(key)) null else {
     val value = when (val raw = get(key)) {

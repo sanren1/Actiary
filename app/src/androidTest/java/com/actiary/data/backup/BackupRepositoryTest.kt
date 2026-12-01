@@ -8,10 +8,12 @@ import androidx.room.RoomDatabase
 import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.test.core.app.ApplicationProvider
 import com.actiary.data.appearance.AppearanceRepository
+import com.actiary.data.appearance.GeneralPrefsRepository
 import com.actiary.data.appearance.ThemeMode
 import com.actiary.data.db.ActiaryDatabase
 import com.actiary.data.db.DailyRecordEntity
 import com.actiary.data.db.DayStatus
+import com.actiary.data.db.DietEntryEntity
 import com.actiary.data.db.ExerciseEntryEntity
 import com.actiary.data.db.ExerciseTypeEntity
 import com.actiary.data.db.PhotoAttachmentEntity
@@ -146,6 +148,21 @@ class BackupRepositoryTest {
         assertEquals(0, imports.listFiles()!!.size)
     }
 
+    @Test fun overwriteRestoresDietEntriesAndPrefs() = runBlocking {
+        source.db.dietDao().insert(DietEntryEntity(epochDay = 20, foodName = "米饭", calories = 230, sortOrder = 0, createdAt = 5))
+        source.general.setDietTrackingEnabled(true)
+        source.general.setDailyCalorieGoal(1800)
+        destination.db.dietDao().insert(DietEntryEntity(epochDay = 9, foodName = "旧", calories = 1, sortOrder = 0, createdAt = 1))
+
+        transfer(ImportMode.OVERWRITE)
+
+        val rows = destination.db.dietDao().getAll()
+        assertEquals(listOf("米饭"), rows.map { it.foodName })
+        assertEquals(230, rows.single().calories)
+        assertEquals(true, destination.general.dietTrackingEnabled.first())
+        assertEquals(1800, destination.general.dailyCalorieGoal.first())
+    }
+
     private suspend fun transfer(mode: ImportMode): ImportSummary {
         val out = ByteArrayOutputStream()
         source.repo.export(out)
@@ -159,10 +176,10 @@ class BackupRepositoryTest {
                 override fun onCreate(db: SupportSQLiteDatabase) = ActiaryDatabase.seedBuiltinTypes(db)
             }).build()
         val photos = PhotoStore(File(dir, "photos").apply { mkdirs() })
-        val appearance = AppearanceRepository(PreferenceDataStoreFactory.create(scope = scope) {
-            File(dir, "appearance.preferences_pb")
-        })
-        return Store(db, photos, appearance, BackupRepository(db, photos, appearance, "0.13.0", dir))
+        val prefsStore = PreferenceDataStoreFactory.create(scope = scope) { File(dir, "appearance.preferences_pb") }
+        val appearance = AppearanceRepository(prefsStore)
+        val general = GeneralPrefsRepository(prefsStore)
+        return Store(db, photos, appearance, BackupRepository(db, photos, appearance, general, "0.13.0", dir), general)
     }
 
     private data class Store(
@@ -170,6 +187,7 @@ class BackupRepositoryTest {
         val photos: PhotoStore,
         val appearance: AppearanceRepository,
         val repo: BackupRepository,
+        val general: GeneralPrefsRepository,
     ) {
         suspend fun putDay(day: Long, note: String, photo: String, type: Long) {
             photos.file("test.jpg").writeText(photo)

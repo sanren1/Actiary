@@ -37,6 +37,26 @@ class ImportPlannerTest {
         assertEquals(1, plan.skippedDays)
     }
 
+    private fun diet(vararg days: Long) = backup.copy(
+        dietEntries = days.map { BackupDietEntry(it, "米饭", 230, null, null, null, 0, 1) },
+    )
+
+    @Test fun mergeWritesDietOnlyForDaysWithoutLocalDiet() {
+        val withDiet = local.copy(dietEpochs = setOf(21L))
+        val plan = planMerge(withDiet, diet(20, 21, 20))
+        // day 20 has local workout record but no diet: written; day 21 has local diet: skipped.
+        assertEquals(listOf(20L), plan.dietDaysToWrite)
+        assertEquals(listOf(21L), plan.daysToWrite)
+        assertTrue(plan.enableDiet)
+        assertFalse(planMerge(local, backup).enableDiet)
+    }
+
+    @Test fun overwriteWritesAllDietDaysWithoutEnabling() {
+        val plan = planOverwrite(local.copy(dietEpochs = setOf(21L)), diet(20, 21))
+        assertEquals(listOf(20L, 21L), plan.dietDaysToWrite)
+        assertFalse(plan.enableDiet)
+    }
+
     @Test fun customTypeMatchedByTrimmedName() {
         assertEquals(TypeTarget.Existing(1), planMerge(local, backup).typeMap[10L])
     }

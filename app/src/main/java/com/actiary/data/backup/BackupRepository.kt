@@ -2,8 +2,10 @@ package com.actiary.data.backup
 
 import androidx.room.withTransaction
 import com.actiary.data.appearance.AppearanceRepository
+import com.actiary.data.appearance.GeneralPrefsRepository
 import com.actiary.data.db.ActiaryDatabase
 import com.actiary.data.db.DailyRecordEntity
+import com.actiary.data.db.DietEntryEntity
 import com.actiary.data.db.ExerciseEntryEntity
 import com.actiary.data.db.ExerciseTypeEntity
 import com.actiary.data.db.PhotoAttachmentEntity
@@ -17,6 +19,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -33,12 +36,14 @@ class BackupRepository(
     private val db: ActiaryDatabase,
     private val photos: PhotoStore,
     private val appearance: AppearanceRepository,
+    private val generalPrefs: GeneralPrefsRepository,
     private val appVersion: String,
     cacheDir: File,
     private val io: CoroutineDispatcher = Dispatchers.IO,
 ) {
     private val dao = db.recordDao()
     private val strengthDao = db.strengthDao()
+    private val dietDao = db.dietDao()
     private val importCache by lazy {
         // The app owns one repository per process. Existing sessions here belong to an earlier process.
         File(cacheDir, "import").also { directory ->
@@ -49,6 +54,8 @@ class BackupRepository(
 
     suspend fun export(out: OutputStream): ExportSummary = withContext(io) {
         photos.mutations.withLock {
+            val dietEnabled = generalPrefs.dietTrackingEnabled.first()
+            val calorieGoal = generalPrefs.dailyCalorieGoal.first()
             val backup = db.withTransaction {
                 BackupData(
                     BACKUP_FORMAT, appVersion, System.currentTimeMillis(), appearance.exportAppearance(),
@@ -106,6 +113,12 @@ class BackupRepository(
                             sortOrder = it.sortOrder,
                         )
                     },
+                    dietEntries = dietDao.getAll().map {
+                        BackupDietEntry(it.epochDay, it.foodName, it.calories, it.amount, it.unit, it.kcalPerUnit,
+                            it.sortOrder, it.createdAt)
+                    },
+                    dietTrackingEnabled = dietEnabled,
+                    dailyCalorieGoal = calorieGoal,
                 )
             }
             val files = backup.photos.map { it.fileName }.distinct().mapNotNull { name ->
@@ -142,12 +155,14 @@ class BackupRepository(
         val copies = mutableListOf<String>()
         var oldPhotoNames = emptyList<String>()
         var oldAppearance: Map<String, String>? = null
+        var enablePlanned = false
         val summary = try {
             db.withTransaction {
                 val localDays = if (overwrite) emptySet() else dao.getAllRecords().map { it.epochDay }.toSet()
                 val localExercises = if (overwrite) emptyList() else strengthDao.getAllExercises()
                 val localPlans = if (overwrite) emptyList() else strengthDao.getAllPlans()
-                val local = LocalSnapshot(dao.getAllTypes(), localDays, localExercises, localPlans)
+                val localDiet = if (overwrite) emptySet() else dietDao.getAll().map { it.epochDay }.toSet()
+                val local = LocalSnapshot(dao.getAllTypes(), localDays, localExercises, localPlans, localDiet)
                 val plan = if (overwrite) planOverwrite(local, backup) else planMerge(local, backup)
                 if (overwrite) {
                     oldPhotoNames = dao.getAllPhotoFileNames()
@@ -159,6 +174,7 @@ class BackupRepository(
                     strengthDao.deleteAllPlanItems()
                     strengthDao.deleteAllPlans()
                     strengthDao.deleteAllExercises()
+                    dietDao.deleteAll()
                 }
                 val createdIds = mutableMapOf<Long, Long>()
                 val typesById = backup.types.associateBy { it.id }
@@ -311,11 +327,19 @@ class BackupRepository(
                     val name = photos.copyRaw(source::inputStream).also(copies::add)
                     PhotoAttachmentEntity(epochDay = it.epochDay, fileName = name, sortOrder = it.sortOrder, addedAt = it.addedAt)
                 })
+                val dietDays = plan.dietDaysToWrite.toSet()
+                dietDao.insertAll(backup.dietEntries.filter { it.epochDay in dietDays }.map {
+                    DietEntryEntity(
+                        epochDay = it.epochDay, foodName = it.foodName, calories = it.calories, amount = it.amount,
+                        unit = it.unit, kcalPerUnit = it.kcalPerUnit, sortOrder = it.sortOrder, createdAt = it.createdAt,
+                    )
+                })
                 if (overwrite) {
                     val previous = appearance.exportAppearance()
                     appearance.importAppearance(backup.appearance, replace = true)
                     oldAppearance = previous
                 }
+                enablePlanned = plan.enableDiet
                 ImportSummary(days.size, plan.skippedDays)
             }
         } catch (failure: Throwable) {
@@ -327,6 +351,16 @@ class BackupRepository(
         }
         // Restored attachments own new local names; only superseded attachments are removed.
         oldPhotoNames.filter(::isPhotoFileName).forEach(photos::delete)
+        // Prefs live in DataStore, so they are written only once the Room transaction has committed.
+        if (overwrite) {
+            // A non-null switch marks a v5 backup, whose absent goal means "no goal".
+            backup.dietTrackingEnabled?.let {
+                generalPrefs.setDietTrackingEnabled(it)
+                generalPrefs.setDailyCalorieGoal(backup.dailyCalorieGoal)
+            }
+        } else if (enablePlanned && !generalPrefs.dietTrackingEnabled.first()) {
+            generalPrefs.setDietTrackingEnabled(true)
+        }
         return summary
     }
 

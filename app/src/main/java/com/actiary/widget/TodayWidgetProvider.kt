@@ -43,6 +43,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import java.text.NumberFormat
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
@@ -201,6 +202,13 @@ internal object TodayWidgetUpdater {
             null
         }
         val settings = container.appearanceRepository.settings.first()
+        val dietEnabled = container.generalPrefs.dietTrackingEnabled.first()
+        val dailyCalorieGoal = if (dietEnabled) container.generalPrefs.dailyCalorieGoal.first() else null
+        val todayDietCalories = if (dietEnabled) {
+            container.dietRepository.observeDay(today).first().sumOf { it.calories }.takeIf { it > 0 }
+        } else {
+            null
+        }
         val systemDark = (localized.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
             Configuration.UI_MODE_NIGHT_YES
         val dynamicSeed = ContextCompat.getColor(appContext, android.R.color.system_accent1_500)
@@ -214,6 +222,9 @@ internal object TodayWidgetUpdater {
             streakDays = streakDays,
             strengthSummary = strengthSummary,
             recommendedPlanLabel = recommendedPlanLabel,
+            dietEnabled = dietEnabled,
+            todayDietCalories = todayDietCalories,
+            dailyCalorieGoal = dailyCalorieGoal,
         ) { type ->
             exerciseTypeLabel(type, localized.resources)
         }
@@ -268,10 +279,14 @@ internal object TodayWidgetUpdater {
             if (isP5) createP5WidgetBackdrop(260, 110, visualStyle) else createFrostedBackdrop(260, 110, tokens),
         )
 
-        views.setTextViewText(
-            R.id.widget_strip_info,
-            localized.getString(R.string.widget_strip_meta, dateText, snapshot.recentExercisedDays),
-        )
+        val stripBase = localized.getString(R.string.widget_strip_meta, dateText, snapshot.recentExercisedDays)
+        val stripInfo = if (snapshot.dietEnabled && snapshot.todayDietCalories != null) {
+            val kcalText = NumberFormat.getIntegerInstance(locale).format(snapshot.todayDietCalories)
+            "$stripBase · $kcalText ${localized.getString(R.string.diet_kcal_unit)}"
+        } else {
+            stripBase
+        }
+        views.setTextViewText(R.id.widget_strip_info, stripInfo)
         views.setTextColor(R.id.widget_strip_info, if (isP5) visualStyle.textPrimary else n.textPrimary)
 
         if (isP5) {
@@ -438,6 +453,12 @@ internal object TodayWidgetUpdater {
             restSummary = localized.getString(R.string.widget_today_rest_summary),
             emptySummary = localized.getString(R.string.widget_today_empty_summary),
             recommendedPlanText = { plan -> localized.getString(R.string.widget_recommended_plan, plan) },
+            dietText = { kcal ->
+                localized.getString(
+                    R.string.widget_diet_line,
+                    NumberFormat.getIntegerInstance(locale).format(kcal),
+                )
+            },
         )
         views.setTextViewText(R.id.widget_summary, summary)
         views.setTextColor(
@@ -523,6 +544,34 @@ internal object TodayWidgetUpdater {
             }
         }
 
+        val recordBg = if (isP5) visualStyle.accentFill else a.accentAction
+        val recordFg = if (isP5) visualStyle.onAccentFill else a.onAccentAction
+        val dietBg = if (isP5) {
+            if (visualStyle.isLightSurface) P5_PAPER_MUTED else P5_SURFACE_MUTED
+        } else {
+            n.surfaceMuted
+        }
+        val dietFg = if (isP5) visualStyle.textPrimary else n.textPrimary
+        val isRest = snapshot.todayState == DayState.REST
+        val restBg = if (isP5) {
+            when {
+                isRest -> P5_INK_BLACK
+                visualStyle.isLightSurface -> P5_PAPER_MUTED
+                else -> P5_SURFACE_MUTED
+            }
+        } else {
+            if (isRest) a.accentSubtle else n.surfaceMuted
+        }
+        val restFg = if (isP5) {
+            when {
+                isRest && visualStyle.isLightSurface -> P5_PAPER_WHITE
+                isRest -> a.accentAction
+                else -> visualStyle.textPrimary
+            }
+        } else {
+            if (isRest) a.accentAction else n.textPrimary
+        }
+
         val recordLabel = localized.getString(
             if (compact) R.string.widget_action_record_short else R.string.widget_action_record,
         )
@@ -530,11 +579,10 @@ internal object TodayWidgetUpdater {
         views.setColorStateList(
             R.id.widget_btn_record,
             "setBackgroundTintList",
-            ColorStateList.valueOf(if (isP5) visualStyle.accentFill else a.accentAction),
+            ColorStateList.valueOf(recordBg),
         )
-        views.setTextColor(R.id.widget_btn_record, if (isP5) visualStyle.onAccentFill else a.onAccentAction)
+        views.setTextColor(R.id.widget_btn_record, recordFg)
 
-        val isRest = snapshot.todayState == DayState.REST
         val restLabel = localized.getString(
             when {
                 isRest -> R.string.widget_action_rest_active
@@ -543,37 +591,67 @@ internal object TodayWidgetUpdater {
             },
         )
         views.setTextViewText(R.id.widget_btn_rest, restLabel)
-        if (isP5) {
-            val restBg = when {
-                isRest -> P5_INK_BLACK
-                visualStyle.isLightSurface -> P5_PAPER_MUTED
-                else -> P5_SURFACE_MUTED
+        views.setColorStateList(
+            R.id.widget_btn_rest,
+            "setBackgroundTintList",
+            ColorStateList.valueOf(restBg),
+        )
+        views.setTextColor(R.id.widget_btn_rest, restFg)
+
+        if (compact) {
+            views.setViewVisibility(R.id.widget_actions_text, if (snapshot.dietEnabled) View.GONE else View.VISIBLE)
+            views.setViewVisibility(R.id.widget_actions_icons, if (snapshot.dietEnabled) View.VISIBLE else View.GONE)
+            if (snapshot.dietEnabled) {
+                views.setColorStateList(
+                    R.id.widget_icon_record,
+                    "setBackgroundTintList",
+                    ColorStateList.valueOf(recordBg),
+                )
+                views.setInt(R.id.widget_icon_record, "setColorFilter", recordFg)
+                views.setContentDescription(R.id.widget_icon_record, localized.getString(R.string.widget_action_record))
+
+                views.setColorStateList(
+                    R.id.widget_icon_diet,
+                    "setBackgroundTintList",
+                    ColorStateList.valueOf(dietBg),
+                )
+                views.setInt(R.id.widget_icon_diet, "setColorFilter", dietFg)
+                views.setContentDescription(R.id.widget_icon_diet, localized.getString(R.string.widget_log_food))
+
+                views.setColorStateList(
+                    R.id.widget_icon_rest,
+                    "setBackgroundTintList",
+                    ColorStateList.valueOf(restBg),
+                )
+                views.setInt(R.id.widget_icon_rest, "setColorFilter", restFg)
+                views.setContentDescription(
+                    R.id.widget_icon_rest,
+                    localized.getString(if (isRest) R.string.widget_action_rest_active else R.string.widget_action_rest),
+                )
             }
-            val restFg = when {
-                isRest && visualStyle.isLightSurface -> P5_PAPER_WHITE
-                isRest -> a.accentAction
-                else -> visualStyle.textPrimary
-            }
-            views.setColorStateList(
-                R.id.widget_btn_rest,
-                "setBackgroundTintList",
-                ColorStateList.valueOf(restBg),
-            )
-            views.setTextColor(R.id.widget_btn_rest, restFg)
         } else {
-            views.setColorStateList(
-                R.id.widget_btn_rest,
-                "setBackgroundTintList",
-                ColorStateList.valueOf(if (isRest) a.accentSubtle else n.surfaceMuted),
-            )
-            views.setTextColor(R.id.widget_btn_rest, if (isRest) a.accentAction else n.textPrimary)
+            views.setViewVisibility(R.id.widget_btn_diet, if (snapshot.dietEnabled) View.VISIBLE else View.GONE)
+            if (snapshot.dietEnabled) {
+                views.setTextViewText(R.id.widget_btn_diet, localized.getString(R.string.widget_log_food))
+                views.setColorStateList(
+                    R.id.widget_btn_diet,
+                    "setBackgroundTintList",
+                    ColorStateList.valueOf(dietBg),
+                )
+                views.setTextColor(R.id.widget_btn_diet, dietFg)
+            }
         }
 
-        bindWidgetClicks(appContext, views)
+        bindWidgetClicks(appContext, views, compact = compact, includeDiet = snapshot.dietEnabled)
         return views
     }
 
-    private fun bindWidgetClicks(appContext: Context, views: RemoteViews) {
+    private fun bindWidgetClicks(
+        appContext: Context,
+        views: RemoteViews,
+        compact: Boolean = false,
+        includeDiet: Boolean = false,
+    ) {
         val openAppPending = PendingIntent.getActivity(
             appContext,
             REQ_OPEN_APP,
@@ -600,6 +678,22 @@ internal object TodayWidgetUpdater {
         views.setOnClickPendingIntent(R.id.widget_root, openAppPending)
         views.setOnClickPendingIntent(R.id.widget_btn_record, openRecordPending)
         views.setOnClickPendingIntent(R.id.widget_btn_rest, toggleRestPending)
+
+        if (includeDiet) {
+            val openDietPending = PendingIntent.getActivity(
+                appContext,
+                REQ_OPEN_DIET,
+                openDietTodayIntent(appContext),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
+            if (compact) {
+                views.setOnClickPendingIntent(R.id.widget_icon_record, openRecordPending)
+                views.setOnClickPendingIntent(R.id.widget_icon_diet, openDietPending)
+                views.setOnClickPendingIntent(R.id.widget_icon_rest, toggleRestPending)
+            } else {
+                views.setOnClickPendingIntent(R.id.widget_btn_diet, openDietPending)
+            }
+        }
     }
 
     private fun createFrostedBackdrop(width: Int, height: Int, tokens: ThemeTokens): Bitmap {
@@ -959,10 +1053,17 @@ internal object TodayWidgetUpdater {
     private const val REQ_OPEN_APP = 1001
     private const val REQ_OPEN_RECORD = 1002
     private const val REQ_TOGGLE_REST = 1003
+    private const val REQ_OPEN_DIET = 1004
 }
 
 internal fun openRecordTodayIntent(context: Context): Intent =
     Intent(context, MainActivity::class.java).apply {
         putExtra(MainActivity.EXTRA_OPEN_RECORD_TODAY, true)
+        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+    }
+
+internal fun openDietTodayIntent(context: Context): Intent =
+    Intent(context, MainActivity::class.java).apply {
+        putExtra(MainActivity.EXTRA_OPEN_DIET_TODAY, true)
         flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
     }

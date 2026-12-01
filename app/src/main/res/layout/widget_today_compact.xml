@@ -107,6 +107,7 @@
             android:textSize="11sp" />
 
         <LinearLayout
+            android:id="@+id/widget_actions_text"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="horizontal">
@@ -143,6 +144,52 @@
                 android:textColor="#FF22262A"
                 android:textSize="12sp"
                 android:textStyle="bold" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/widget_actions_icons"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:visibility="gone">
+
+            <ImageView
+                android:id="@+id/widget_icon_record"
+                android:layout_width="0dp"
+                android:layout_height="34dp"
+                android:layout_marginEnd="6dp"
+                android:layout_weight="1"
+                android:background="@drawable/widget_pill_bg"
+                android:backgroundTint="#FF58687E"
+                android:contentDescription="@string/widget_action_record"
+                android:padding="7dp"
+                android:scaleType="centerInside"
+                android:src="@drawable/ic_widget_workout" />
+
+            <ImageView
+                android:id="@+id/widget_icon_diet"
+                android:layout_width="0dp"
+                android:layout_height="34dp"
+                android:layout_marginEnd="6dp"
+                android:layout_weight="1"
+                android:background="@drawable/widget_pill_bg"
+                android:backgroundTint="#FFF0F1F0"
+                android:contentDescription="@string/widget_log_food"
+                android:padding="7dp"
+                android:scaleType="centerInside"
+                android:src="@drawable/ic_widget_diet" />
+
+            <ImageView
+                android:id="@+id/widget_icon_rest"
+                android:layout_width="0dp"
+                android:layout_height="34dp"
+                android:layout_weight="1"
+                android:background="@drawable/widget_pill_bg"
+                android:backgroundTint="#FFF0F1F0"
+                android:contentDescription="@string/widget_action_rest"
+                android:padding="7dp"
+                android:scaleType="centerInside"
+                android:src="@drawable/ic_widget_rest" />
         </LinearLayout>
     </LinearLayout>
 </FrameLayout>

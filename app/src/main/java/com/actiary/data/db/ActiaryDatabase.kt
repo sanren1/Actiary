@@ -21,13 +21,15 @@ internal const val ACTIARY_DATABASE_NAME = "actiary.db"
         WorkoutPlanEntity::class,
         WorkoutPlanItemEntity::class,
         StrengthLogItemEntity::class,
+        DietEntryEntity::class,
     ],
-    version = 10,
+    version = 11,
     exportSchema = true,
 )
 abstract class ActiaryDatabase : RoomDatabase() {
     abstract fun recordDao(): RecordDao
     abstract fun strengthDao(): StrengthDao
+    abstract fun dietDao(): DietDao
 
     companion object {
         val BUILTIN_TYPE_KEYS = listOf(
@@ -204,6 +206,15 @@ abstract class ActiaryDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_10_11 = object : Migration(10, 11) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `diet_entry` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `epochDay` INTEGER NOT NULL, `foodName` TEXT NOT NULL, `calories` INTEGER NOT NULL, `amount` REAL, `unit` TEXT, `kcalPerUnit` REAL, `sortOrder` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL)",
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_diet_entry_epochDay` ON `diet_entry` (`epochDay`)")
+            }
+        }
+
         fun seedBuiltinTypes(db: SupportSQLiteDatabase) {
             BUILTIN_TYPE_KEYS.forEachIndexed { i, key ->
                 val hasDistance = if (key in DISTANCE_TYPE_KEYS) 1 else 0
@@ -299,5 +310,6 @@ fun ActiaryDatabase.Companion.build(context: Context): ActiaryDatabase =
             ActiaryDatabase.MIGRATION_7_8,
             ActiaryDatabase.MIGRATION_8_9,
             ActiaryDatabase.MIGRATION_9_10,
+            ActiaryDatabase.MIGRATION_10_11,
         )
         .build()

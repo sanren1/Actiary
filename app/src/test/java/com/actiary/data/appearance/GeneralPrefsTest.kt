@@ -32,6 +32,21 @@ class GeneralPrefsTest {
         assertEquals(WeekStart.SUNDAY, general.weekStart.first())
     }
 
+    @Test fun dietPrefs_defaultsAndRoundTrip() = runBlocking {
+        val general = GeneralPrefsRepository(inMemoryPreferencesStore())
+        assertEquals(false, general.dietTrackingEnabled.first())
+        assertEquals(null, general.dailyCalorieGoal.first())
+        general.setDietTrackingEnabled(true)
+        general.setDailyCalorieGoal(2000)
+        assertEquals(true, general.dietTrackingEnabled.first())
+        assertEquals(2000, general.dailyCalorieGoal.first())
+        general.setDailyCalorieGoal(null)
+        assertEquals(null, general.dailyCalorieGoal.first())
+        general.setDailyCalorieGoal(1800)
+        general.setDailyCalorieGoal(0)
+        assertEquals(null, general.dailyCalorieGoal.first())
+    }
+
     @Test fun resolveFixedValues() {
         assertEquals(DayOfWeek.MONDAY, WeekStart.MONDAY.resolve())
         assertEquals(DayOfWeek.SUNDAY, WeekStart.SUNDAY.resolve())

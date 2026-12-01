@@ -3,7 +3,7 @@ package com.actiary.data.backup
 import com.actiary.data.db.DayStatus
 import com.actiary.domain.WorkoutMetrics
 
-const val BACKUP_FORMAT = 4
+const val BACKUP_FORMAT = 5
 
 data class BackupData(
     val format: Int,
@@ -17,6 +17,20 @@ data class BackupData(
     val strengthExercises: List<BackupStrengthExercise> = emptyList(),
     val workoutPlans: List<BackupWorkoutPlan> = emptyList(),
     val strengthLogs: List<BackupStrengthLog> = emptyList(),
+    val dietEntries: List<BackupDietEntry> = emptyList(),
+    val dietTrackingEnabled: Boolean? = null,
+    val dailyCalorieGoal: Int? = null,
+)
+
+data class BackupDietEntry(
+    val epochDay: Long,
+    val foodName: String,
+    val calories: Int,
+    val amount: Float?,
+    val unit: String?,
+    val kcalPerUnit: Float?,
+    val sortOrder: Int,
+    val createdAt: Long,
 )
 
 data class BackupType(

@@ -70,6 +70,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.actiary.R
+import com.actiary.data.DietRepository
 import com.actiary.data.RecordRepository
 import com.actiary.data.StrengthRepository
 import com.actiary.data.appearance.P5MotionLevel
@@ -93,10 +94,12 @@ import com.actiary.theme.asColor
 import com.actiary.ui.common.LocalFloatingInsets
 import com.actiary.ui.common.PinnedScrollPage
 import com.actiary.ui.common.RootTitle
+import com.actiary.ui.diet.DietCard
 import com.actiary.ui.motion.Motion
 import com.actiary.ui.motion.rememberMotionReduced
 import com.kizitonwose.calendar.compose.rememberCalendarState
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import java.time.DayOfWeek
@@ -136,6 +139,10 @@ fun HomeScreen(
     firstDayOfWeek: DayOfWeek,
     onSelect: (LocalDate) -> Unit,
     onEdit: (LocalDate) -> Unit,
+    dietRepository: DietRepository,
+    dietEnabled: Boolean,
+    calorieGoal: Int?,
+    onEditDiet: (LocalDate) -> Unit,
 ) {
     val t = LocalThemeTokens.current
     val isP5 = LocalUiStyle.current == UiStyle.PERSONA_5
@@ -182,6 +189,9 @@ fun HomeScreen(
     // The collector retains the last dated result while the new date loads.
     val day by remember(repository, selected) { repository.observeDay(selected).map { selected to it } }
         .collectAsStateWithLifecycle(null)
+    val diet by remember(dietRepository, selected, dietEnabled) {
+        if (dietEnabled) dietRepository.observeDay(selected).map { selected to it } else emptyFlow()
+    }.collectAsStateWithLifecycle(null)
     val types by repository.allTypes.collectAsStateWithLifecycle(emptyList())
     val typesById = remember(types) { types.associateBy { it.id } }
     val exercises by strengthRepository.allExercises.collectAsStateWithLifecycle(emptyList())
@@ -419,6 +429,7 @@ fun HomeScreen(
             }
             Column(
                 Modifier.weight(1f).fillMaxWidth().verticalScroll(pageScroll).padding(bottom = bottomPadding),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 val dayDetailCardContent: @Composable () -> Unit = {
                     val content: @Composable (Pair<LocalDate, DayWithDetails?>?) -> Unit = { shown ->
@@ -470,22 +481,36 @@ fun HomeScreen(
                         ) { content(it) }
                     }
                 }
-                if (isP5) {
-                    Box(
-                        Modifier
-                            .fillMaxWidth()
-                            .p5Surface(
-                                variant = P5ShapeVariant.CARD,
-                                fillColor = if (t.dark) p5.darkCard.asColor() else p5.lightCard.asColor(),
-                                strokeColor = if (t.dark) p5.strokeLight.asColor() else p5.strokeDark.asColor(),
-                                shadowColor = if (t.dark) p5.shadowColor.asColor() else p5.brandFill.asColor(),
-                            ),
-                    ) {
-                        dayDetailCardContent()
+                val dayCard: @Composable (@Composable () -> Unit) -> Unit = { body ->
+                    if (isP5) {
+                        Box(
+                            Modifier
+                                .fillMaxWidth()
+                                .p5Surface(
+                                    variant = P5ShapeVariant.CARD,
+                                    fillColor = if (t.dark) p5.darkCard.asColor() else p5.lightCard.asColor(),
+                                    strokeColor = if (t.dark) p5.strokeLight.asColor() else p5.strokeDark.asColor(),
+                                    shadowColor = if (t.dark) p5.shadowColor.asColor() else p5.brandFill.asColor(),
+                                ),
+                        ) { body() }
+                    } else {
+                        GlassPanel(Modifier.fillMaxWidth()) { body() }
                     }
-                } else {
-                    GlassPanel(Modifier.fillMaxWidth()) {
-                        dayDetailCardContent()
+                }
+                dayCard(dayDetailCardContent)
+                if (dietEnabled) {
+                    val shownDiet = diet?.takeIf { it.first == selected }
+                    val dietClick = if (canEditDayDetail(selected, shownDiet?.first, shownDiet?.first, today)) {
+                        Modifier.clickable(
+                            onClickLabel = stringResource(R.string.diet_title),
+                            role = Role.Button,
+                            onClick = { onEditDiet(selected) },
+                        )
+                    } else {
+                        Modifier
+                    }
+                    dayCard {
+                        DietCard(shownDiet?.second.orEmpty(), calorieGoal, locale, dietClick.padding(16.dp))
                     }
                 }
             }

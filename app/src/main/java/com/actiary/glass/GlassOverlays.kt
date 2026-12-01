@@ -43,6 +43,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -487,7 +488,7 @@ fun GlassSheet(
                 drawRect(ScrimColor.copy(alpha = ScrimColor.alpha * alpha))
             }.scrim { onRequestClose() },
         )
-        Box(Modifier.align(Alignment.BottomCenter).imePadding()) {
+        Box(Modifier.align(Alignment.BottomCenter).statusBarsPadding().imePadding()) {
             Column(
                 Modifier.fillMaxWidth().heightIn(max = maxSheetHeight)
                     .onSizeChanged { heightPx = it.height }

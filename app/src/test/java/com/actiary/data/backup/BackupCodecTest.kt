@@ -154,14 +154,15 @@ class BackupCodecTest {
         assertEquals(2, parseBackup(json.replace("\"format\": 1", "\"format\": 2")).format)
         assertEquals(3, parseBackup(json.replace("\"format\": 1", "\"format\": 3")).format)
         assertEquals(4, parseBackup(json.replace("\"format\": 1", "\"format\": 4")).format)
-        reject(json.replace("\"format\": 1", "\"format\": 5"))
+        assertEquals(5, parseBackup(json.replace("\"format\": 1", "\"format\": 5")).format)
+        reject(json.replace("\"format\": 1", "\"format\": 6"))
         reject(json.replace("\"format\": 1", "\"format\": 0"))
     }
 
     @Test fun exportWritesCurrentFormatAndRoundTrips() {
-        assertEquals(4, BACKUP_FORMAT)
-        val data = parseBackup(json.replace("\"format\": 1", "\"format\": 4"))
-        assertEquals(4, JSONObject(data.toJson()).getInt("format"))
+        assertEquals(5, BACKUP_FORMAT)
+        val data = parseBackup(json.replace("\"format\": 1", "\"format\": 5"))
+        assertEquals(5, JSONObject(data.toJson()).getInt("format"))
         assertEquals(data, parseBackup(data.toJson()))
     }
 
@@ -169,7 +170,7 @@ class BackupCodecTest {
         val data = v3SampleBackup()
         val encoded = data.toJson()
         val parsed = parseBackup(encoded)
-        assertEquals(4, parsed.format)
+        assertEquals(5, parsed.format)
         assertEquals(data, parsed)
         assertEquals(201L, parsed.entries.single().planId)
         assertNull(parsed.strengthLogs[0].weightKg)
@@ -502,6 +503,30 @@ class BackupCodecTest {
         reject(archive.toString())
         type.put("archived", true)
         assertEquals("yoga", parseBackup(archive.toString()).types.single().builtinKey)
+    }
+
+    private val dietRows = listOf(
+        BackupDietEntry(20, "米饭", 230, 1.5f, "碗", 153.5f, 0, 100),
+        BackupDietEntry(20, "苹果", 52, null, null, null, 1, 101),
+    )
+
+    @Test fun dietRoundTripsWithPrefs() {
+        val data = v3SampleBackup().copy(dietEntries = dietRows, dietTrackingEnabled = true, dailyCalorieGoal = 1800)
+        assertEquals(data, parseBackup(data.toJson()))
+    }
+
+    @Test fun v4BackupHasNoDiet() {
+        val parsed = parseBackup(json.replace("\"format\": 1", "\"format\": 4"))
+        assertTrue(parsed.dietEntries.isEmpty())
+        assertNull(parsed.dietTrackingEnabled)
+        assertNull(parsed.dailyCalorieGoal)
+    }
+
+    @Test fun rejectsInvalidDietEntries() {
+        val base = v3SampleBackup().copy(dietEntries = dietRows).toJson()
+        for ((key, bad) in listOf<Pair<String, Any>>("calories" to -1, "foodName" to "  ")) {
+            reject(JSONObject(base).apply { getJSONArray("dietEntries").getJSONObject(0).put(key, bad) }.toString())
+        }
     }
 
     private fun reject(input: String) {

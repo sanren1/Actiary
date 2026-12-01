@@ -1,0 +1,2498 @@
+[
+ {
+  "id": "rice_white",
+  "nameZh": "米饭",
+  "nameEn": "Steamed white rice",
+  "aliases": [
+   "白饭",
+   "大米饭",
+   "rice"
+  ],
+  "kcalPer100g": 116.0,
+  "servingLabelZh": "1碗",
+  "servingLabelEn": "1 bowl",
+  "servingGrams": 150.0
+ },
+ {
+  "id": "rice_brown",
+  "nameZh": "糙米饭",
+  "nameEn": "Brown rice, cooked",
+  "aliases": [
+   "brown rice",
+   "玄米饭"
+  ],
+  "kcalPer100g": 112.0,
+  "servingLabelZh": "1碗",
+  "servingLabelEn": "1 bowl",
+  "servingGrams": 150.0
+ },
+ {
+  "id": "congee",
+  "nameZh": "白粥",
+  "nameEn": "Rice congee",
+  "aliases": [
+   "稀饭",
+   "粥",
+   "porridge"
+  ],
+  "kcalPer100g": 46.0,
+  "servingLabelZh": "1碗",
+  "servingLabelEn": "1 bowl",
+  "servingGrams": 250.0
+ },
+ {
+  "id": "steamed_bun",
+  "nameZh": "馒头",
+  "nameEn": "Steamed bun (plain)",
+  "aliases": [
+   "白馒头",
+   "mantou"
+  ],
+  "kcalPer100g": 223.0,
+  "servingLabelZh": "1个",
+  "servingLabelEn": "1 piece",
+  "servingGrams": 100.0
+ },
+ {
+  "id": "pork_bun",
+  "nameZh": "肉包",
+  "nameEn": "Steamed pork bun",
+  "aliases": [
+   "包子",
+   "baozi"
+  ],
+  "kcalPer100g": 227.0,
+  "servingLabelZh": "1个",
+  "servingLabelEn": "1 piece",
+  "servingGrams": 80.0
+ },
+ {
+  "id": "noodles_cooked",
+  "nameZh": "面条(煮)",
+  "nameEn": "Noodles, cooked",
+  "aliases": [
+   "煮面",
+   "汤面",
+   "noodles"
+  ],
+  "kcalPer100g": 110.0,
+  "servingLabelZh": "1碗",
+  "servingLabelEn": "1 bowl",
+  "servingGrams": 200.0
+ },
+ {
+  "id": "noodles_dry",
+  "nameZh": "挂面",
+  "nameEn": "Dried wheat noodles",
+  "aliases": [
+   "干面条"
+  ],
+  "kcalPer100g": 344.0,
+  "servingLabelZh": "1份",
+  "servingLabelEn": "1 serving",
+  "servingGrams": 80.0
+ },
+ {
+  "id": "instant_noodles",
+  "nameZh": "方便面",
+  "nameEn": "Instant noodles",
+  "aliases": [
+   "泡面",
+   "instant ramen",
+   "ramen"
+  ],
+  "kcalPer100g": 473.0,
+  "servingLabelZh": "1包",
+  "servingLabelEn": "1 pack",
+  "servingGrams": 90.0
+ },
+ {
+  "id": "rice_noodles",
+  "nameZh": "米粉(煮)",
+  "nameEn": "Rice noodles, cooked",
+  "aliases": [
+   "米线",
+   "河粉",
+   "rice vermicelli"
+  ],
+  "kcalPer100g": 109.0,
+  "servingLabelZh": "1碗",
+  "servingLabelEn": "1 bowl",
+  "servingGrams": 200.0
+ },
+ {
+  "id": "spaghetti",
+  "nameZh": "意大利面(煮)",
+  "nameEn": "Pasta, cooked",
+  "aliases": [
+   "意面",
+   "pasta",
+   "spaghetti"
+  ],
+  "kcalPer100g": 158.0,
+  "servingLabelZh": "1份",
+  "servingLabelEn": "1 serving",
+  "servingGrams": 180.0
+ },
+ {
+  "id": "fried_rice",
+  "nameZh": "炒饭",
+  "nameEn": "Fried rice",
+  "aliases": [
+   "蛋炒饭"
+  ],
+  "kcalPer100g": 163.0,
+  "servingLabelZh": "1盘",
+  "servingLabelEn": "1 plate",
+  "servingGrams": 250.0
+ },
+ {
+  "id": "bread_white",
+  "nameZh": "白面包",
+  "nameEn": "White bread",
+  "aliases": [
+   "吐司",
+   "toast",
+   "面包"
+  ],
+  "kcalPer100g": 266.0,
+  "servingLabelZh": "2片",
+  "servingLabelEn": "2 slices",
+  "servingGrams": 60.0
+ },
+ {
+  "id": "bread_wholewheat",
+  "nameZh": "全麦面包",
+  "nameEn": "Whole wheat bread",
+  "aliases": [
+   "全麦吐司",
+   "whole grain bread"
+  ],
+  "kcalPer100g": 250.0,
+  "servingLabelZh": "2片",
+  "servingLabelEn": "2 slices",
+  "servingGrams": 70.0
+ },
+ {
+  "id": "baguette",
+  "nameZh": "法棍",
+  "nameEn": "Baguette",
+  "aliases": [
+   "法式面包",
+   "french bread"
+  ],
+  "kcalPer100g": 274.0,
+  "servingLabelZh": "1份",
+  "servingLabelEn": "1 serving",
+  "servingGrams": 60.0
+ },
+ {
+  "id": "bagel",
+  "nameZh": "贝果",
+  "nameEn": "Bagel",
+  "aliases": [],
+  "kcalPer100g": 250.0,
+  "servingLabelZh": "1个",
+  "servingLabelEn": "1 piece",
+  "servingGrams": 90.0
+ },
+ {
+  "id": "croissant",
+  "nameZh": "牛角包",
+  "nameEn": "Croissant",
+  "aliases": [
+   "可颂",
+   "羊角包"
+  ],
+  "kcalPer100g": 406.0,
+  "servingLabelZh": "1个",
+  "servingLabelEn": "1 piece",
+  "servingGrams": 60.0
+ },
+ {
+  "id": "oats_dry",
+  "nameZh": "燕麦片",
+  "nameEn": "Rolled oats, dry",
+  "aliases": [
+   "麦片",
+   "oatmeal",
+   "oats"
+  ],
+  "kcalPer100g": 377.0,
+  "servingLabelZh": "1份",
+  "servingLabelEn": "1 serving",
+  "servingGrams": 40.0
+ },
+ {
+  "id": "oatmeal_cooked",
+  "nameZh": "燕麦粥",
+  "nameEn": "Oatmeal, cooked",
+  "aliases": [
+   "熟燕麦",
+   "porridge oats"
+  ],
+  "kcalPer100g": 71.0,
+  "servingLabelZh": "1碗",
+  "servingLabelEn": "1 bowl",
+  "servingGrams": 250.0
+ },
+ {
+  "id": "cornflakes",
+  "nameZh": "玉米片",
+  "nameEn": "Corn flakes",
+  "aliases": [
+   "早餐麦片",
+   "cereal"
+  ],
+  "kcalPer100g": 357.0,
+  "servingLabelZh": "1份",
+  "servingLabelEn": "1 serving",
+  "servingGrams": 40.0
+ },
+ {
+  "id": "corn",
+  "nameZh": "玉米",
+  "nameEn": "Sweet corn",
+  "aliases": [
+   "玉米粒",
+   "甜玉米",
+   "糯玉米"
+  ],
+  "kcalPer100g": 112.0,
+  "servingLabelZh": "1根",
+  "servingLabelEn": "1 ear",
+  "servingGrams": 150.0
+ },
+ {
+  "id": "sweet_potato",
+  "nameZh": "红薯",
+  "nameEn": "Sweet potato, baked",
+  "aliases": [
+   "烤红薯",
+   "地瓜",
+   "番薯"
+  ],
+  "kcalPer100g": 90.0,
+  "servingLabelZh": "1个",
+  "servingLabelEn": "1 piece",
+  "servingGrams": 150.0
+ },
+ {
+  "id": "potato",
+  "nameZh": "土豆",
+  "nameEn": "Potato",
+  "aliases": [
+   "马铃薯",
+   "洋芋",
+   "potatoes"
+  ],
+  "kcalPer100g": 77.0,
+  "servingLabelZh": "1个",
+  "servingLabelEn": "1 piece",
+  "servingGrams": 150.0
+ },
+ {
+  "id": "yam",
+  "nameZh": "山药",
+  "nameEn": "Chinese yam",
+  "aliases": [
+   "淮山",
+   "yam"
+  ],
+  "kcalPer100g": 56.0,
+  "servingLabelZh": "1段",
+  "servingLabelEn": "1 piece",
+  "servingGrams": 100.0
+ },
+ {
+  "id": "taro",
+  "nameZh": "芋头",
+  "nameEn": "Taro",
+  "aliases": [
+   "taro root"
+  ],
+  "kcalPer100g": 79.0,
+  "servingLabelZh": "1个",
+  "servingLabelEn": "1 piece",
+  "servingGrams": 100.0
+ },
+ {
+  "id": "pumpkin",
+  "nameZh": "南瓜",
+  "nameEn": "Pumpkin",
+  "aliases": [
+   "倭瓜"
+  ],
+  "kcalPer100g": 23.0,
+  "servingLabelZh": "1份",
+  "servingLabelEn": "1 serving",
+  "servingGrams": 150.0
+ },
+ {
+  "id": "pancake",
+  "nameZh": "烙饼",
+  "nameEn": "Flatbread",
+  "aliases": [
+   "饼",
+   "烙饼"
+  ],
+  "kcalPer100g": 255.0,
+  "servingLabelZh": "1张",
+  "servingLabelEn": "1 piece",
+  "servingGrams": 100.0
+ },
+ {
+  "id": "youtiao",
+  "nameZh": "油条",
+  "nameEn": "Fried dough stick",
+  "aliases": [
+   "youtiao",
+   "炸油条"
+  ],
+  "kcalPer100g": 388.0,
+  "servingLabelZh": "1根",
+  "servingLabelEn": "1 piece",
+  "servingGrams": 70.0
+ },
+ {
+  "id": "millet",
+  "nameZh": "小米",
+  "nameEn": "Millet, dry",
+  "aliases": [
+   "粟米"
+  ],
+  "kcalPer100g": 358.0,
+  "servingLabelZh": "1份",
+  "servingLabelEn": "1 serving",
+  "servingGrams": 50.0
+ },
+ {
+  "id": "quinoa",
+  "nameZh": "藜麦(煮)",
+  "nameEn": "Quinoa, cooked",
+  "aliases": [
+   "quinoa"
+  ],
+  "kcalPer100g": 120.0,
+  "servingLabelZh": "1碗",
+  "servingLabelEn": "1 bowl",
+  "servingGrams": 150.0
+ },
+ {
+  "id": "job_tears",
+  "nameZh": "薏米",
+  "nameEn": "Job's tears",
+  "aliases": [
+   "薏仁",
+   "coix seed"
+  ],
+  "kcalPer100g": 357.0,
+  "servingLabelZh": "1份",
+  "servingLabelEn": "1 serving",
+  "servingGrams": 50.0
+ },
+ {
+  "id": "buckwheat",
+  "nameZh": "荞麦",
+  "nameEn": "Buckwheat, dry",
+  "aliases": [
+   "荞麦面"
+  ],
+  "kcalPer100g": 337.0,
+  "servingLabelZh": "1份",
+  "servingLabelEn": "1 serving",
+  "servingGrams": 60.0
+ },
+ {
+  "id": "flour",
+  "nameZh": "面粉",
+  "nameEn": "Wheat flour",
+  "aliases": [
+   "小麦粉",
+   "白面"
+  ],
+  "kcalPer100g": 364.0,
+  "servingLabelZh": "1份",
+  "servingLabelEn": "1 serving",
+  "servingGrams": 50.0
+ },
+ {
+  "id": "soda_crackers",
+  "nameZh": "苏打饼干",
+  "nameEn": "Soda crackers",
+  "aliases": [
+   "饼干",
+   "crackers"
+  ],
+  "kcalPer100g": 408.0,
+  "servingLabelZh": "1份",
+  "servingLabelEn": "1 serving",
+  "servingGrams": 30.0
+ },
+ {
+  "id": "potato_chips",
+  "nameZh": "薯片",
+  "nameEn": "Potato chips",
+  "aliases": [
+   "chips",
+   "洋芋片"
+  ],
+  "kcalPer100g": 536.0,
+  "servingLabelZh": "1份",
+  "servingLabelEn": "1 serving",
+  "servingGrams": 30.0
+ },
+ {
+  "id": "french_fries",
+  "nameZh": "薯条",
+  "nameEn": "French fries",
+  "aliases": [
+   "炸薯条",
+   "fries"
+  ],
+  "kcalPer100g": 312.0,
+  "servingLabelZh": "1份",
+  "servingLabelEn": "1 serving",
+  "servingGrams": 100.0
+ },
+ {
+  "id": "popcorn",
+  "nameZh": "爆米花",
+  "nameEn": "Popcorn, air-popped",
+  "aliases": [],
+  "kcalPer100g": 387.0,
+  "servingLabelZh": "1份",
+  "servingLabelEn": "1 serving",
+  "servingGrams": 20.0
+ },
+ {
+  "id": "pizza",
+  "nameZh": "披萨",
+  "nameEn": "Cheese pizza",
+  "aliases": [
+   "比萨",
+   "pizza"
+  ],
+  "kcalPer100g": 266.0,
+  "servingLabelZh": "1片",
+  "servingLabelEn": "1 slice",
+  "servingGrams": 110.0
+ },
+ {
+  "id": "cake_sponge",
+  "nameZh": "蛋糕",
+  "nameEn": "Sponge cake",
+  "aliases": [
+   "海绵蛋糕",
+   "cake"
+  ],
+  "kcalPer100g": 297.0,
+  "servingLabelZh": "1块",
+  "servingLabelEn": "1 slice",
+  "servingGrams": 80.0
+ },
+ {
+  "id": "doughnut",
+  "nameZh": "甜甜圈",
+  "nameEn": "Doughnut",
+  "aliases": [
+   "donut"
+  ],
+  "kcalPer100g": 452.0,
+  "servingLabelZh": "1个",
+  "servingLabelEn": "1 piece",
+  "servingGrams": 60.0
+ },
+ {
+  "id": "pork_lean",
+  "nameZh": "猪瘦肉",
+  "nameEn": "Pork, lean",
+  "aliases": [
+   "猪肉",
+   "瘦肉",
+   "pork"
+  ],
+  "kcalPer100g": 143.0,
+  "servingLabelZh": "1份",
+  "servingLabelEn": "1 serving",
+  "servingGrams": 100.0
+ },
+ {
+  "id": "pork_fatty",
+  "nameZh": "猪肉(肥瘦)",
+  "nameEn": "Pork, medium fat",
+  "aliases": [
+   "肥瘦肉",
+   "五花肉"
+  ],
+  "kcalPer100g": 395.0,
+  "servingLabelZh": "1份",
+  "servingLabelEn": "1 serving",
+  "servingGrams": 100.0
+ },
+ {
+  "id": "pork_loin",
+  "nameZh": "猪里脊",
+  "nameEn": "Pork tenderloin",
+  "aliases": [
+   "里脊肉",
+   "tenderloin"
+  ],
+  "kcalPer100g": 155.0,
+  "servingLabelZh": "1份",
+  "servingLabelEn": "1 serving",
+  "servingGrams": 100.0
+ },
+ {
+  "id": "pork_ribs",
+  "nameZh": "猪排骨",
+  "nameEn": "Pork ribs",
+  "aliases": [
+   "排骨",
+   "spare ribs"
+  ],
+  "kcalPer100g": 278.0,
+  "servingLabelZh": "1份",
+  "servingLabelEn": "1 serving",
+  "servingGrams": 100.0
+ },
+ {
+  "id": "pork_liver",
+  "nameZh": "猪肝",
+  "nameEn": "Pork liver",
+  "aliases": [
+   "liver"
+  ],
+  "kcalPer100g": 129.0,
+  "servingLabelZh": "1份",
+  "servingLabelEn": "1 serving",
+  "servingGrams": 50.0
+ },
+ {
+  "id": "beef_lean",
+  "nameZh": "牛肉(瘦)",
+  "nameEn": "Beef, lean",
+  "aliases": [
+   "瘦牛肉",
+   "beef"
+  ],
+  "kcalPer100g": 106.0,
+  "servingLabelZh": "1份",
+  "servingLabelEn": "1 serving",
+  "servingGrams": 100.0
+ },
+ {
+  "id": "beef_tenderloin",
+  "nameZh": "牛里脊",
+  "nameEn": "Beef tenderloin",
+  "aliases": [
+   "牛柳",
+   "fillet"
+  ],
+  "kcalPer100g": 107.0,
+  "servingLabelZh": "1份",
+  "servingLabelEn": "1 serving",
+  "servingGrams": 100.0
+ },
+ {
+  "id": "beef_medium",
+  "nameZh": "牛肉(肥瘦)",
+  "nameEn": "Beef, medium fat",
+  "aliases": [
+   "牛肉"
+  ],
+  "kcalPer100g": 125.0,
+  "servingLabelZh": "1份",
+  "servingLabelEn": "1 serving",
+  "servingGrams": 100.0
+ },
+ {
+  "id": "lamb_lean",
+  "nameZh": "羊肉(瘦)",
+  "nameEn": "Lamb, lean",
+  "aliases": [
+   "瘦羊肉",
+   "mutton"
+  ],
+  "kcalPer100g": 118.0,
+  "servingLabelZh": "1份",
+  "servingLabelEn": "1 serving",
+  "servingGrams": 100.0
+ },
+ {
+  "id": "lamb_medium",
+  "nameZh": "羊肉(肥瘦)",
+  "nameEn": "Lamb, medium fat",
+  "aliases": [
+   "羊肉",
+   "lamb"
+  ],
+  "kcalPer100g": 203.0,
+  "servingLabelZh": "1份",
+  "servingLabelEn": "1 serving",
+  "servingGrams": 100.0
+ },
+ {
+  "id": "chicken_breast",
+  "nameZh": "鸡胸肉",
+  "nameEn": "Chicken breast",
+  "aliases": [
+   "鸡胸",
+   "chicken"
+  ],
+  "kcalPer100g": 133.0,
+  "servingLabelZh": "1块",
+  "servingLabelEn": "1 piece",
+  "servingGrams": 120.0
+ },
+ {
+  "id": "chicken_breast_cooked",
+  "nameZh": "熟鸡胸肉",
+  "nameEn": "Chicken breast, cooked",
+  "aliases": [
+   "煮鸡胸",
+   "grilled chicken breast"
+  ],
+  "kcalPer100g": 165.0,
+  "servingLabelZh": "1块",
+  "servingLabelEn": "1 piece",
+  "servingGrams": 100.0
+ },
+ {
+  "id": "chicken_thigh",
+  "nameZh": "鸡腿肉",
+  "nameEn": "Chicken thigh",
+  "aliases": [
+   "鸡腿",
+   "drumstick"
+  ],
+  "kcalPer100g": 181.0,
+  "servingLabelZh": "1个",
+  "servingLabelEn": "1 piece",
+  "servingGrams": 100.0
+ },
+ {
+  "id": "chicken_wing",
+  "nameZh": "鸡翅",
+  "nameEn": "Chicken wing",
+  "aliases": [
+   "鸡翅中",
+   "wings"
+  ],
+  "kcalPer100g": 194.0,
+  "servingLabelZh": "2个",
+  "servingLabelEn": "2 pieces",
+  "servingGrams": 80.0
+ },
+ {
+  "id": "chicken_meat",
+  "nameZh": "鸡肉",
+  "nameEn": "Chicken, whole",
+  "aliases": [
+   "整鸡"
+  ],
+  "kcalPer100g": 167.0,
+  "servingLabelZh": "1份",
+  "servingLabelEn": "1 serving",
+  "servingGrams": 100.0
+ },
+ {
+  "id": "duck",
+  "nameZh": "鸭肉",
+  "nameEn": "Duck",
+  "aliases": [
+   "鸭"
+  ],
+  "kcalPer100g": 240.0,
+  "servingLabelZh": "1份",
+  "servingLabelEn": "1 serving",
+  "servingGrams": 100.0
+ },
+ {
+  "id": "peking_duck",
+  "nameZh": "北京烤鸭",
+  "nameEn": "Roast duck",
+  "aliases": [
+   "烤鸭"
+  ],
+  "kcalPer100g": 436.0,
+  "servingLabelZh": "1份",
+  "servingLabelEn": "1 serving",
+  "servingGrams": 100.0
+ },
+ {
+  "id": "bacon",
+  "nameZh": "培根(熟)",
+  "nameEn": "Bacon, cooked",
+  "aliases": [
+   "bacon"
+  ],
+  "kcalPer100g": 541.0,
+  "servingLabelZh": "2片",
+  "servingLabelEn": "2 slices",
+  "servingGrams": 16.0
+ },
+ {
+  "id": "sausage",
+  "nameZh": "火腿肠",
+  "nameEn": "Ham sausage",
+  "aliases": [
+   "香肠",
+   "sausage"
+  ],
+  "kcalPer100g": 212.0,
+  "servingLabelZh": "1根",
+  "servingLabelEn": "1 piece",
+  "servingGrams": 40.0
+ },
+ {
+  "id": "egg",
+  "nameZh": "鸡蛋",
+  "nameEn": "Egg",
+  "aliases": [
+   "蛋",
+   "水煮蛋",
+   "煮鸡蛋",
+   "boiled egg"
+  ],
+  "kcalPer100g": 144.0,
+  "servingLabelZh": "1个",
+  "servingLabelEn": "1 piece",
+  "servingGrams": 50.0
+ },
+ {
+  "id": "egg_fried",
+  "nameZh": "煎蛋",
+  "nameEn": "Fried egg",
+  "aliases": [
+   "荷包蛋"
+  ],
+  "kcalPer100g": 196.0,
+  "servingLabelZh": "1个",
+  "servingLabelEn": "1 piece",
+  "servingGrams": 46.0
+ },
+ {
+  "id": "egg_white",
+  "nameZh": "蛋白",
+  "nameEn": "Egg white",
+  "aliases": [
+   "蛋清"
+  ],
+  "kcalPer100g": 52.0,
+  "servingLabelZh": "1个",
+  "servingLabelEn": "1 piece",
+  "servingGrams": 33.0
+ },
+ {
+  "id": "egg_yolk",
+  "nameZh": "蛋黄",
+  "nameEn": "Egg yolk",
+  "aliases": [],
+  "kcalPer100g": 322.0,
+  "servingLabelZh": "1个",
+  "servingLabelEn": "1 piece",
+  "servingGrams": 17.0
+ },
+ {
+  "id": "duck_egg",
+  "nameZh": "鸭蛋",
+  "nameEn": "Duck egg",
+  "aliases": [],
+  "kcalPer100g": 180.0,
+  "servingLabelZh": "1个",
+  "servingLabelEn": "1 piece",
+  "servingGrams": 70.0
+ },
+ {
+  "id": "quail_egg",
+  "nameZh": "鹌鹑蛋",
+  "nameEn": "Quail egg",
+  "aliases": [],
+  "kcalPer100g": 160.0,
+  "servingLabelZh": "1个",
+  "servingLabelEn": "1 piece",
+  "servingGrams": 10.0
+ },
+ {
+  "id": "hairtail",
+  "nameZh": "带鱼",
+  "nameEn": "Hairtail",
+  "aliases": [
+   "刀鱼"
+  ],
+  "kcalPer100g": 127.0,
+  "servingLabelZh": "1段",
+  "servingLabelEn": "1 piece",
+  "servingGrams": 100.0
+ },
+ {
+  "id": "grass_carp",
+  "nameZh": "草鱼",
+  "nameEn": "Grass carp",
+  "aliases": [
+   "鲩鱼"
+  ],
+  "kcalPer100g": 113.0,
+  "servingLabelZh": "1份",
+  "servingLabelEn": "1 serving",
+  "servingGrams": 100.0
+ },
+ {
+  "id": "crucian_carp",
+  "nameZh": "鲫鱼",
+  "nameEn": "Crucian carp",
+  "aliases": [],
+  "kcalPer100g": 108.0,
+  "servingLabelZh": "1条",
+  "servingLabelEn": "1 piece",
+  "servingGrams": 150.0
+ },
+ {
+  "id": "sea_bass",
+  "nameZh": "鲈鱼",
+  "nameEn": "Sea bass",
+  "aliases": [
+   "bass"
+  ],
+  "kcalPer100g": 105.0,
+  "servingLabelZh": "1份",
+  "servingLabelEn": "1 serving",
+  "servingGrams": 100.0
+ },
+ {
+  "id": "cod",
+  "nameZh": "鳕鱼",
+  "nameEn": "Cod",
+  "aliases": [],
+  "kcalPer100g": 88.0,
+  "servingLabelZh": "1份",
+  "servingLabelEn": "1 serving",
+  "servingGrams": 100.0
+ },
+ {
+  "id": "salmon",
+  "nameZh": "三文鱼",
+  "nameEn": "Salmon",
+  "aliases": [
+   "鲑鱼",
+   "salmon fillet"
+  ],
+  "kcalPer100g": 208.0,
+  "servingLabelZh": "1块",
+  "servingLabelEn": "1 piece",
+  "servingGrams": 100.0
+ },
+ {
+  "id": "tuna_canned",
+  "nameZh": "金枪鱼罐头",
+  "nameEn": "Canned tuna in water",
+  "aliases": [
+   "吞拿鱼",
+   "tuna"
+  ],
+  "kcalPer100g": 116.0,
+  "servingLabelZh": "1罐",
+  "servingLabelEn": "1 can",
+  "servingGrams": 100.0
+ },
+ {
+  "id": "prawn",
+  "nameZh": "对虾",
+  "nameEn": "Prawn",
+  "aliases": [
+   "虾",
+   "shrimp"
+  ],
+  "kcalPer100g": 93.0,
+  "servingLabelZh": "1份",
+  "servingLabelEn": "1 serving",
+  "servingGrams": 100.0
+ },
+ {
+  "id": "shrimp_peeled",
+  "nameZh": "虾仁",
+  "nameEn": "Shelled shrimp",
+  "aliases": [],
+  "kcalPer100g": 48.0,
+  "servingLabelZh": "1份",
+  "servingLabelEn": "1 serving",
+  "servingGrams": 100.0
+ },
+ {
+  "id": "crab",
+  "nameZh": "河蟹",
+  "nameEn": "Crab",
+  "aliases": [
+   "螃蟹"
+  ],
+  "kcalPer100g": 103.0,
+  "servingLabelZh": "1只",
+  "servingLabelEn": "1 piece",
+  "servingGrams": 100.0
+ },
+ {
+  "id": "scallop",
+  "nameZh": "扇贝",
+  "nameEn": "Scallop",
+  "aliases": [],
+  "kcalPer100g": 60.0,
+  "servingLabelZh": "1份",
+  "servingLabelEn": "1 serving",
+  "servingGrams": 100.0
+ },
+ {
+  "id": "oyster",
+  "nameZh": "牡蛎",
+  "nameEn": "Oyster",
+  "aliases": [
+   "生蚝",
+   "海蛎"
+  ],
+  "kcalPer100g": 73.0,
+  "servingLabelZh": "1份",
+  "servingLabelEn": "1 serving",
+  "servingGrams": 100.0
+ },
+ {
+  "id": "squid",
+  "nameZh": "鱿鱼(水发)",
+  "nameEn": "Squid, soaked",
+  "aliases": [
+   "squid",
+   "鱿鱼"
+  ],
+  "kcalPer100g": 75.0,
+  "servingLabelZh": "1份",
+  "servingLabelEn": "1 serving",
+  "servingGrams": 100.0
+ },
+ {
+  "id": "tofu_firm",
+  "nameZh": "北豆腐",
+  "nameEn": "Firm tofu",
+  "aliases": [
+   "老豆腐",
+   "豆腐",
+   "tofu"
+  ],
+  "kcalPer100g": 98.0,
+  "servingLabelZh": "1块",
+  "servingLabelEn": "1 piece",
+  "servingGrams": 150.0
+ },
+ {
+  "id": "tofu_soft",
+  "nameZh": "南豆腐",
+  "nameEn": "Soft tofu",
+  "aliases": [
+   "嫩豆腐"
+  ],
+  "kcalPer100g": 57.0,
+  "servingLabelZh": "1块",
+  "servingLabelEn": "1 piece",
+  "servingGrams": 150.0
+ },
+ {
+  "id": "tofu_lactone",
+  "nameZh": "内酯豆腐",
+  "nameEn": "Silken tofu",
+  "aliases": [],
+  "kcalPer100g": 49.0,
+  "servingLabelZh": "1盒",
+  "servingLabelEn": "1 box",
+  "servingGrams": 300.0
+ },
+ {
+  "id": "tofu_dried",
+  "nameZh": "豆腐干",
+  "nameEn": "Dried tofu",
+  "aliases": [
+   "豆干"
+  ],
+  "kcalPer100g": 140.0,
+  "servingLabelZh": "1份",
+  "servingLabelEn": "1 serving",
+  "servingGrams": 50.0
+ },
+ {
+  "id": "tofu_skin",
+  "nameZh": "腐竹",
+  "nameEn": "Dried bean curd sticks",
+  "aliases": [
+   "yuba"
+  ],
+  "kcalPer100g": 457.0,
+  "servingLabelZh": "1份",
+  "servingLabelEn": "1 serving",
+  "servingGrams": 30.0
+ },
+ {
+  "id": "soy_milk",
+  "nameZh": "豆浆",
+  "nameEn": "Soy milk, unsweetened",
+  "aliases": [
+   "soymilk"
+  ],
+  "kcalPer100g": 33.0,
+  "servingLabelZh": "1杯",
+  "servingLabelEn": "1 cup",
+  "servingGrams": 250.0
+ },
+ {
+  "id": "soybean",
+  "nameZh": "黄豆",
+  "nameEn": "Soybeans, dry",
+  "aliases": [
+   "大豆"
+  ],
+  "kcalPer100g": 390.0,
+  "servingLabelZh": "1份",
+  "servingLabelEn": "1 serving",
+  "servingGrams": 50.0
+ },
+ {
+  "id": "mung_bean",
+  "nameZh": "绿豆",
+  "nameEn": "Mung beans, dry",
+  "aliases": [],
+  "kcalPer100g": 316.0,
+  "servingLabelZh": "1份",
+  "servingLabelEn": "1 serving",
+  "servingGrams": 50.0
+ },
+ {
+  "id": "red_bean",
+  "nameZh": "红豆",
+  "nameEn": "Adzuki beans, dry",
+  "aliases": [
+   "赤小豆"
+  ],
+  "kcalPer100g": 309.0,
+  "servingLabelZh": "1份",
+  "servingLabelEn": "1 serving",
+  "servingGrams": 50.0
+ },
+ {
+  "id": "edamame",
+  "nameZh": "毛豆",
+  "nameEn": "Edamame",
+  "aliases": [],
+  "kcalPer100g": 131.0,
+  "servingLabelZh": "1份",
+  "servingLabelEn": "1 serving",
+  "servingGrams": 100.0
+ },
+ {
+  "id": "chickpeas",
+  "nameZh": "鹰嘴豆(煮)",
+  "nameEn": "Chickpeas, cooked",
+  "aliases": [
+   "chickpea"
+  ],
+  "kcalPer100g": 164.0,
+  "servingLabelZh": "1份",
+  "servingLabelEn": "1 serving",
+  "servingGrams": 100.0
+ },
+ {
+  "id": "natto",
+  "nameZh": "纳豆",
+  "nameEn": "Natto",
+  "aliases": [],
+  "kcalPer100g": 212.0,
+  "servingLabelZh": "1盒",
+  "servingLabelEn": "1 pack",
+  "servingGrams": 45.0
+ },
+ {
+  "id": "milk_whole",
+  "nameZh": "全脂牛奶",
+  "nameEn": "Whole milk",
+  "aliases": [
+   "牛奶",
+   "milk"
+  ],
+  "kcalPer100g": 61.0,
+  "servingLabelZh": "1杯",
+  "servingLabelEn": "1 cup",
+  "servingGrams": 250.0
+ },
+ {
+  "id": "milk_skim",
+  "nameZh": "脱脂牛奶",
+  "nameEn": "Skim milk",
+  "aliases": [
+   "脱脂奶"
+  ],
+  "kcalPer100g": 34.0,
+  "servingLabelZh": "1杯",
+  "servingLabelEn": "1 cup",
+  "servingGrams": 250.0
+ },
+ {
+  "id": "milk_lowfat",
+  "nameZh": "低脂牛奶",
+  "nameEn": "Low-fat milk",
+  "aliases": [
+   "半脱脂牛奶"
+  ],
+  "kcalPer100g": 42.0,
+  "servingLabelZh": "1杯",
+  "servingLabelEn": "1 cup",
+  "servingGrams": 250.0
+ },
+ {
+  "id": "milk_powder",
+  "nameZh": "全脂奶粉",
+  "nameEn": "Whole milk powder",
+  "aliases": [
+   "奶粉"
+  ],
+  "kcalPer100g": 478.0,
+  "servingLabelZh": "1勺",
+  "servingLabelEn": "1 scoop",
+  "servingGrams": 30.0
+ },
+ {
+  "id": "yogurt",
+  "nameZh": "酸奶",
+  "nameEn": "Yogurt",
+  "aliases": [
+   "yoghurt"
+  ],
+  "kcalPer100g": 72.0,
+  "servingLabelZh": "1杯",
+  "servingLabelEn": "1 cup",
+  "servingGrams": 200.0
+ },
+ {
+  "id": "yogurt_greek",
+  "nameZh": "希腊酸奶",
+  "nameEn": "Greek yogurt",
+  "aliases": [
+   "greek yoghurt"
+  ],
+  "kcalPer100g": 97.0,
+  "servingLabelZh": "1杯",
+  "servingLabelEn": "1 cup",
+  "servingGrams": 150.0
+ },
+ {
+  "id": "cheese_cheddar",
+  "nameZh": "切达奶酪",
+  "nameEn": "Cheddar cheese",
+  "aliases": [
+   "奶酪",
+   "芝士",
+   "cheese"
+  ],
+  "kcalPer100g": 403.0,
+  "servingLabelZh": "1片",
+  "servingLabelEn": "1 slice",
+  "servingGrams": 20.0
+ },
+ {
+  "id": "cheese_mozzarella",
+  "nameZh": "马苏里拉奶酪",
+  "nameEn": "Mozzarella",
+  "aliases": [
+   "马苏里拉",
+   "芝士碎"
+  ],
+  "kcalPer100g": 300.0,
+  "servingLabelZh": "1份",
+  "servingLabelEn": "1 serving",
+  "servingGrams": 30.0
+ },
+ {
+  "id": "cream_cheese",
+  "nameZh": "奶油奶酪",
+  "nameEn": "Cream cheese",
+  "aliases": [],
+  "kcalPer100g": 342.0,
+  "servingLabelZh": "1份",
+  "servingLabelEn": "1 serving",
+  "servingGrams": 30.0
+ },
+ {
+  "id": "butter",
+  "nameZh": "黄油",
+  "nameEn": "Butter",
+  "aliases": [
+   "牛油"
+  ],
+  "kcalPer100g": 717.0,
+  "servingLabelZh": "1小块",
+  "servingLabelEn": "1 pat",
+  "servingGrams": 10.0
+ },
+ {
+  "id": "cream",
+  "nameZh": "淡奶油",
+  "nameEn": "Heavy cream",
+  "aliases": [
+   "鲜奶油",
+   "whipping cream"
+  ],
+  "kcalPer100g": 340.0,
+  "servingLabelZh": "1勺",
+  "servingLabelEn": "1 tbsp",
+  "servingGrams": 15.0
+ },
+ {
+  "id": "condensed_milk",
+  "nameZh": "炼乳",
+  "nameEn": "Condensed milk",
+  "aliases": [
+   "sweetened condensed milk"
+  ],
+  "kcalPer100g": 332.0,
+  "servingLabelZh": "1勺",
+  "servingLabelEn": "1 tbsp",
+  "servingGrams": 20.0
+ },
+ {
+  "id": "ice_cream",
+  "nameZh": "冰淇淋",
+  "nameEn": "Ice cream",
+  "aliases": [
+   "雪糕",
+   "冰激凌"
+  ],
+  "kcalPer100g": 207.0,
+  "servingLabelZh": "1球",
+  "servingLabelEn": "1 scoop",
+  "servingGrams": 70.0
+ },
+ {
+  "id": "cabbage_chinese",
+  "nameZh": "大白菜",
+  "nameEn": "Napa cabbage",
+  "aliases": [
+   "白菜"
+  ],
+  "kcalPer100g": 17.0,
+  "servingLabelZh": "1份",
+  "servingLabelEn": "1 serving",
+  "servingGrams": 150.0
+ },
+ {
+  "id": "bok_choy",
+  "nameZh": "小白菜",
+  "nameEn": "Bok choy",
+  "aliases": [
+   "青菜",
+   "pak choi"
+  ],
+  "kcalPer100g": 15.0,
+  "servingLabelZh": "1份",
+  "servingLabelEn": "1 serving",
+  "servingGrams": 150.0
+ },
+ {
+  "id": "spinach",
+  "nameZh": "菠菜",
+  "nameEn": "Spinach",
+  "aliases": [],
+  "kcalPer100g": 28.0,
+  "servingLabelZh": "1份",
+  "servingLabelEn": "1 serving",
+  "servingGrams": 100.0
+ },
+ {
+  "id": "rapeseed_greens",
+  "nameZh": "油菜",
+  "nameEn": "Choy sum",
+  "aliases": [
+   "菜心"
+  ],
+  "kcalPer100g": 25.0,
+  "servingLabelZh": "1份",
+  "servingLabelEn": "1 serving",
+  "servingGrams": 100.0
+ },
+ {
+  "id": "lettuce",
+  "nameZh": "生菜",
+  "nameEn": "Lettuce",
+  "aliases": [
+   "莴苣",
+   "lettuce"
+  ],
+  "kcalPer100g": 15.0,
+  "servingLabelZh": "1份",
+  "servingLabelEn": "1 serving",
+  "servingGrams": 100.0
+ },
+ {
+  "id": "celery",
+  "nameZh": "芹菜",
+  "nameEn": "Celery",
+  "aliases": [],
+  "kcalPer100g": 22.0,
+  "servingLabelZh": "1根",
+  "servingLabelEn": "1 stalk",
+  "servingGrams": 40.0
+ },
+ {
+  "id": "tomato",
+  "nameZh": "西红柿",
+  "nameEn": "Tomato",
+  "aliases": [
+   "番茄",
+   "tomatoes"
+  ],
+  "kcalPer100g": 18.0,
+  "servingLabelZh": "1个",
+  "servingLabelEn": "1 piece",
+  "servingGrams": 150.0
+ },
+ {
+  "id": "cucumber",
+  "nameZh": "黄瓜",
+  "nameEn": "Cucumber",
+  "aliases": [],
+  "kcalPer100g": 15.0,
+  "servingLabelZh": "1根",
+  "servingLabelEn": "1 piece",
+  "servingGrams": 200.0
+ },
+ {
+  "id": "eggplant",
+  "nameZh": "茄子",
+  "nameEn": "Eggplant",
+  "aliases": [
+   "aubergine"
+  ],
+  "kcalPer100g": 21.0,
+  "servingLabelZh": "1个",
+  "servingLabelEn": "1 piece",
+  "servingGrams": 200.0
+ },
+ {
+  "id": "green_pepper",
+  "nameZh": "青椒",
+  "nameEn": "Green pepper",
+  "aliases": [
+   "柿子椒",
+   "bell pepper"
+  ],
+  "kcalPer100g": 22.0,
+  "servingLabelZh": "1个",
+  "servingLabelEn": "1 piece",
+  "servingGrams": 100.0
+ },
+ {
+  "id": "red_pepper",
+  "nameZh": "彩椒",
+  "nameEn": "Red bell pepper",
+  "aliases": [
+   "红椒",
+   "甜椒"
+  ],
+  "kcalPer100g": 31.0,
+  "servingLabelZh": "1个",
+  "servingLabelEn": "1 piece",
+  "servingGrams": 120.0
+ },
+ {
+  "id": "onion",
+  "nameZh": "洋葱",
+  "nameEn": "Onion",
+  "aliases": [],
+  "kcalPer100g": 39.0,
+  "servingLabelZh": "1个",
+  "servingLabelEn": "1 piece",
+  "servingGrams": 150.0
+ },
+ {
+  "id": "carrot",
+  "nameZh": "胡萝卜",
+  "nameEn": "Carrot",
+  "aliases": [],
+  "kcalPer100g": 37.0,
+  "servingLabelZh": "1根",
+  "servingLabelEn": "1 piece",
+  "servingGrams": 100.0
+ },
+ {
+  "id": "radish",
+  "nameZh": "白萝卜",
+  "nameEn": "Daikon radish",
+  "aliases": [
+   "萝卜",
+   "radish"
+  ],
+  "kcalPer100g": 21.0,
+  "servingLabelZh": "1份",
+  "servingLabelEn": "1 serving",
+  "servingGrams": 100.0
+ },
+ {
+  "id": "broccoli",
+  "nameZh": "西兰花",
+  "nameEn": "Broccoli",
+  "aliases": [
+   "西蓝花"
+  ],
+  "kcalPer100g": 34.0,
+  "servingLabelZh": "1份",
+  "servingLabelEn": "1 serving",
+  "servingGrams": 100.0
+ },
+ {
+  "id": "cauliflower",
+  "nameZh": "花菜",
+  "nameEn": "Cauliflower",
+  "aliases": [
+   "菜花"
+  ],
+  "kcalPer100g": 24.0,
+  "servingLabelZh": "1份",
+  "servingLabelEn": "1 serving",
+  "servingGrams": 100.0
+ },
+ {
+  "id": "cabbage",
+  "nameZh": "卷心菜",
+  "nameEn": "Cabbage",
+  "aliases": [
+   "包菜",
+   "圆白菜"
+  ],
+  "kcalPer100g": 24.0,
+  "servingLabelZh": "1份",
+  "servingLabelEn": "1 serving",
+  "servingGrams": 100.0
+ },
+ {
+  "id": "leek",
+  "nameZh": "韭菜",
+  "nameEn": "Chinese chives",
+  "aliases": [
+   "chives"
+  ],
+  "kcalPer100g": 29.0,
+  "servingLabelZh": "1份",
+  "servingLabelEn": "1 serving",
+  "servingGrams": 100.0
+ },
+ {
+  "id": "garlic_sprout",
+  "nameZh": "蒜苗",
+  "nameEn": "Garlic sprouts",
+  "aliases": [
+   "蒜薹"
+  ],
+  "kcalPer100g": 37.0,
+  "servingLabelZh": "1份",
+  "servingLabelEn": "1 serving",
+  "servingGrams": 100.0
+ },
+ {
+  "id": "green_beans",
+  "nameZh": "四季豆",
+  "nameEn": "Green beans",
+  "aliases": [
+   "豆角",
+   "string beans"
+  ],
+  "kcalPer100g": 31.0,
+  "servingLabelZh": "1份",
+  "servingLabelEn": "1 serving",
+  "servingGrams": 100.0
+ },
+ {
+  "id": "green_peas",
+  "nameZh": "豌豆(鲜)",
+  "nameEn": "Green peas",
+  "aliases": [
+   "青豆",
+   "peas"
+  ],
+  "kcalPer100g": 105.0,
+  "servingLabelZh": "1份",
+  "servingLabelEn": "1 serving",
+  "servingGrams": 100.0
+ },
+ {
+  "id": "asparagus",
+  "nameZh": "芦笋",
+  "nameEn": "Asparagus",
+  "aliases": [],
+  "kcalPer100g": 20.0,
+  "servingLabelZh": "1份",
+  "servingLabelEn": "1 serving",
+  "servingGrams": 100.0
+ },
+ {
+  "id": "okra",
+  "nameZh": "秋葵",
+  "nameEn": "Okra",
+  "aliases": [],
+  "kcalPer100g": 33.0,
+  "servingLabelZh": "1份",
+  "servingLabelEn": "1 serving",
+  "servingGrams": 100.0
+ },
+ {
+  "id": "celtuce",
+  "nameZh": "莴笋",
+  "nameEn": "Celtuce",
+  "aliases": [
+   "莴苣笋"
+  ],
+  "kcalPer100g": 14.0,
+  "servingLabelZh": "1份",
+  "servingLabelEn": "1 serving",
+  "servingGrams": 100.0
+ },
+ {
+  "id": "winter_melon",
+  "nameZh": "冬瓜",
+  "nameEn": "Winter melon",
+  "aliases": [],
+  "kcalPer100g": 12.0,
+  "servingLabelZh": "1份",
+  "servingLabelEn": "1 serving",
+  "servingGrams": 150.0
+ },
+ {
+  "id": "luffa",
+  "nameZh": "丝瓜",
+  "nameEn": "Luffa",
+  "aliases": [
+   "sponge gourd"
+  ],
+  "kcalPer100g": 20.0,
+  "servingLabelZh": "1份",
+  "servingLabelEn": "1 serving",
+  "servingGrams": 150.0
+ },
+ {
+  "id": "bitter_melon",
+  "nameZh": "苦瓜",
+  "nameEn": "Bitter melon",
+  "aliases": [
+   "bitter gourd"
+  ],
+  "kcalPer100g": 19.0,
+  "servingLabelZh": "1份",
+  "servingLabelEn": "1 serving",
+  "servingGrams": 150.0
+ },
+ {
+  "id": "zucchini",
+  "nameZh": "西葫芦",
+  "nameEn": "Zucchini",
+  "aliases": [
+   "courgette"
+  ],
+  "kcalPer100g": 17.0,
+  "servingLabelZh": "1份",
+  "servingLabelEn": "1 serving",
+  "servingGrams": 150.0
+ },
+ {
+  "id": "mushroom",
+  "nameZh": "蘑菇",
+  "nameEn": "Mushroom",
+  "aliases": [
+   "鲜蘑",
+   "white mushroom"
+  ],
+  "kcalPer100g": 22.0,
+  "servingLabelZh": "1份",
+  "servingLabelEn": "1 serving",
+  "servingGrams": 100.0
+ },
+ {
+  "id": "shiitake",
+  "nameZh": "香菇(鲜)",
+  "nameEn": "Shiitake mushroom",
+  "aliases": [
+   "香菇"
+  ],
+  "kcalPer100g": 26.0,
+  "servingLabelZh": "1份",
+  "servingLabelEn": "1 serving",
+  "servingGrams": 50.0
+ },
+ {
+  "id": "enoki",
+  "nameZh": "金针菇",
+  "nameEn": "Enoki mushroom",
+  "aliases": [],
+  "kcalPer100g": 32.0,
+  "servingLabelZh": "1份",
+  "servingLabelEn": "1 serving",
+  "servingGrams": 100.0
+ },
+ {
+  "id": "wood_ear",
+  "nameZh": "木耳(水发)",
+  "nameEn": "Wood ear mushroom, soaked",
+  "aliases": [
+   "黑木耳",
+   "木耳"
+  ],
+  "kcalPer100g": 27.0,
+  "servingLabelZh": "1份",
+  "servingLabelEn": "1 serving",
+  "servingGrams": 50.0
+ },
+ {
+  "id": "kelp",
+  "nameZh": "海带(鲜)",
+  "nameEn": "Kelp",
+  "aliases": [
+   "海带"
+  ],
+  "kcalPer100g": 13.0,
+  "servingLabelZh": "1份",
+  "servingLabelEn": "1 serving",
+  "servingGrams": 100.0
+ },
+ {
+  "id": "nori",
+  "nameZh": "紫菜(干)",
+  "nameEn": "Dried laver",
+  "aliases": [
+   "nori",
+   "海苔"
+  ],
+  "kcalPer100g": 250.0,
+  "servingLabelZh": "1份",
+  "servingLabelEn": "1 serving",
+  "servingGrams": 5.0
+ },
+ {
+  "id": "lotus_root",
+  "nameZh": "莲藕",
+  "nameEn": "Lotus root",
+  "aliases": [
+   "藕"
+  ],
+  "kcalPer100g": 73.0,
+  "servingLabelZh": "1份",
+  "servingLabelEn": "1 serving",
+  "servingGrams": 100.0
+ },
+ {
+  "id": "bamboo_shoot",
+  "nameZh": "竹笋",
+  "nameEn": "Bamboo shoots",
+  "aliases": [
+   "笋"
+  ],
+  "kcalPer100g": 19.0,
+  "servingLabelZh": "1份",
+  "servingLabelEn": "1 serving",
+  "servingGrams": 100.0
+ },
+ {
+  "id": "mung_sprouts",
+  "nameZh": "绿豆芽",
+  "nameEn": "Mung bean sprouts",
+  "aliases": [
+   "豆芽",
+   "bean sprouts"
+  ],
+  "kcalPer100g": 18.0,
+  "servingLabelZh": "1份",
+  "servingLabelEn": "1 serving",
+  "servingGrams": 100.0
+ },
+ {
+  "id": "soy_sprouts",
+  "nameZh": "黄豆芽",
+  "nameEn": "Soybean sprouts",
+  "aliases": [],
+  "kcalPer100g": 44.0,
+  "servingLabelZh": "1份",
+  "servingLabelEn": "1 serving",
+  "servingGrams": 100.0
+ },
+ {
+  "id": "garlic",
+  "nameZh": "大蒜",
+  "nameEn": "Garlic",
+  "aliases": [
+   "蒜"
+  ],
+  "kcalPer100g": 128.0,
+  "servingLabelZh": "1瓣",
+  "servingLabelEn": "1 clove",
+  "servingGrams": 5.0
+ },
+ {
+  "id": "avocado",
+  "nameZh": "牛油果",
+  "nameEn": "Avocado",
+  "aliases": [
+   "鳄梨",
+   "avocado"
+  ],
+  "kcalPer100g": 160.0,
+  "servingLabelZh": "1个",
+  "servingLabelEn": "1 piece",
+  "servingGrams": 150.0
+ },
+ {
+  "id": "apple",
+  "nameZh": "苹果",
+  "nameEn": "Apple",
+  "aliases": [
+   "apples"
+  ],
+  "kcalPer100g": 52.0,
+  "servingLabelZh": "1个",
+  "servingLabelEn": "1 piece",
+  "servingGrams": 200.0
+ },
+ {
+  "id": "banana",
+  "nameZh": "香蕉",
+  "nameEn": "Banana",
+  "aliases": [
+   "bananas"
+  ],
+  "kcalPer100g": 89.0,
+  "servingLabelZh": "1根",
+  "servingLabelEn": "1 piece",
+  "servingGrams": 120.0
+ },
+ {
+  "id": "orange",
+  "nameZh": "橙子",
+  "nameEn": "Orange",
+  "aliases": [
+   "橙",
+   "oranges"
+  ],
+  "kcalPer100g": 47.0,
+  "servingLabelZh": "1个",
+  "servingLabelEn": "1 piece",
+  "servingGrams": 180.0
+ },
+ {
+  "id": "tangerine",
+  "nameZh": "橘子",
+  "nameEn": "Tangerine",
+  "aliases": [
+   "桔子",
+   "mandarin"
+  ],
+  "kcalPer100g": 53.0,
+  "servingLabelZh": "1个",
+  "servingLabelEn": "1 piece",
+  "servingGrams": 80.0
+ },
+ {
+  "id": "grapes",
+  "nameZh": "葡萄",
+  "nameEn": "Grapes",
+  "aliases": [
+   "grape"
+  ],
+  "kcalPer100g": 69.0,
+  "servingLabelZh": "1串",
+  "servingLabelEn": "1 bunch",
+  "servingGrams": 150.0
+ },
+ {
+  "id": "pear",
+  "nameZh": "梨",
+  "nameEn": "Pear",
+  "aliases": [
+   "pears"
+  ],
+  "kcalPer100g": 44.0,
+  "servingLabelZh": "1个",
+  "servingLabelEn": "1 piece",
+  "servingGrams": 200.0
+ },
+ {
+  "id": "peach",
+  "nameZh": "桃子",
+  "nameEn": "Peach",
+  "aliases": [
+   "桃",
+   "peaches"
+  ],
+  "kcalPer100g": 48.0,
+  "servingLabelZh": "1个",
+  "servingLabelEn": "1 piece",
+  "servingGrams": 150.0
+ },
+ {
+  "id": "watermelon",
+  "nameZh": "西瓜",
+  "nameEn": "Watermelon",
+  "aliases": [],
+  "kcalPer100g": 30.0,
+  "servingLabelZh": "1块",
+  "servingLabelEn": "1 slice",
+  "servingGrams": 300.0
+ },
+ {
+  "id": "cantaloupe",
+  "nameZh": "哈密瓜",
+  "nameEn": "Cantaloupe",
+  "aliases": [
+   "甜瓜",
+   "melon"
+  ],
+  "kcalPer100g": 34.0,
+  "servingLabelZh": "1块",
+  "servingLabelEn": "1 slice",
+  "servingGrams": 200.0
+ },
+ {
+  "id": "strawberry",
+  "nameZh": "草莓",
+  "nameEn": "Strawberry",
+  "aliases": [
+   "strawberries"
+  ],
+  "kcalPer100g": 32.0,
+  "servingLabelZh": "5个",
+  "servingLabelEn": "5 pieces",
+  "servingGrams": 100.0
+ },
+ {
+  "id": "blueberry",
+  "nameZh": "蓝莓",
+  "nameEn": "Blueberry",
+  "aliases": [
+   "blueberries"
+  ],
+  "kcalPer100g": 57.0,
+  "servingLabelZh": "1把",
+  "servingLabelEn": "1 handful",
+  "servingGrams": 80.0
+ },
+ {
+  "id": "cherry",
+  "nameZh": "樱桃",
+  "nameEn": "Cherry",
+  "aliases": [
+   "车厘子",
+   "cherries"
+  ],
+  "kcalPer100g": 63.0,
+  "servingLabelZh": "1把",
+  "servingLabelEn": "1 handful",
+  "servingGrams": 80.0
+ },
+ {
+  "id": "mango",
+  "nameZh": "芒果",
+  "nameEn": "Mango",
+  "aliases": [],
+  "kcalPer100g": 60.0,
+  "servingLabelZh": "1个",
+  "servingLabelEn": "1 piece",
+  "servingGrams": 200.0
+ },
+ {
+  "id": "pineapple",
+  "nameZh": "菠萝",
+  "nameEn": "Pineapple",
+  "aliases": [
+   "凤梨"
+  ],
+  "kcalPer100g": 50.0,
+  "servingLabelZh": "1块",
+  "servingLabelEn": "1 slice",
+  "servingGrams": 100.0
+ },
+ {
+  "id": "kiwi",
+  "nameZh": "猕猴桃",
+  "nameEn": "Kiwi",
+  "aliases": [
+   "奇异果",
+   "kiwifruit"
+  ],
+  "kcalPer100g": 61.0,
+  "servingLabelZh": "1个",
+  "servingLabelEn": "1 piece",
+  "servingGrams": 80.0
+ },
+ {
+  "id": "pomelo",
+  "nameZh": "柚子",
+  "nameEn": "Pomelo",
+  "aliases": [
+   "grapefruit"
+  ],
+  "kcalPer100g": 38.0,
+  "servingLabelZh": "1份",
+  "servingLabelEn": "1 serving",
+  "servingGrams": 150.0
+ },
+ {
+  "id": "lychee",
+  "nameZh": "荔枝",
+  "nameEn": "Lychee",
+  "aliases": [
+   "litchi"
+  ],
+  "kcalPer100g": 66.0,
+  "servingLabelZh": "5个",
+  "servingLabelEn": "5 pieces",
+  "servingGrams": 100.0
+ },
+ {
+  "id": "longan",
+  "nameZh": "龙眼",
+  "nameEn": "Longan",
+  "aliases": [
+   "桂圆"
+  ],
+  "kcalPer100g": 71.0,
+  "servingLabelZh": "1份",
+  "servingLabelEn": "1 serving",
+  "servingGrams": 100.0
+ },
+ {
+  "id": "persimmon",
+  "nameZh": "柿子",
+  "nameEn": "Persimmon",
+  "aliases": [],
+  "kcalPer100g": 70.0,
+  "servingLabelZh": "1个",
+  "servingLabelEn": "1 piece",
+  "servingGrams": 150.0
+ },
+ {
+  "id": "pomegranate",
+  "nameZh": "石榴",
+  "nameEn": "Pomegranate",
+  "aliases": [],
+  "kcalPer100g": 83.0,
+  "servingLabelZh": "1个",
+  "servingLabelEn": "1 piece",
+  "servingGrams": 150.0
+ },
+ {
+  "id": "jujube_fresh",
+  "nameZh": "鲜枣",
+  "nameEn": "Jujube, fresh",
+  "aliases": [
+   "枣",
+   "大枣"
+  ],
+  "kcalPer100g": 122.0,
+  "servingLabelZh": "1份",
+  "servingLabelEn": "1 serving",
+  "servingGrams": 50.0
+ },
+ {
+  "id": "jujube_dried",
+  "nameZh": "红枣(干)",
+  "nameEn": "Dried red dates",
+  "aliases": [
+   "干枣",
+   "jujube"
+  ],
+  "kcalPer100g": 264.0,
+  "servingLabelZh": "3颗",
+  "servingLabelEn": "3 pieces",
+  "servingGrams": 30.0
+ },
+ {
+  "id": "lemon",
+  "nameZh": "柠檬",
+  "nameEn": "Lemon",
+  "aliases": [],
+  "kcalPer100g": 29.0,
+  "servingLabelZh": "1个",
+  "servingLabelEn": "1 piece",
+  "servingGrams": 60.0
+ },
+ {
+  "id": "dragon_fruit",
+  "nameZh": "火龙果",
+  "nameEn": "Dragon fruit",
+  "aliases": [
+   "pitaya"
+  ],
+  "kcalPer100g": 51.0,
+  "servingLabelZh": "1个",
+  "servingLabelEn": "1 piece",
+  "servingGrams": 300.0
+ },
+ {
+  "id": "durian",
+  "nameZh": "榴莲",
+  "nameEn": "Durian",
+  "aliases": [],
+  "kcalPer100g": 147.0,
+  "servingLabelZh": "1份",
+  "servingLabelEn": "1 serving",
+  "servingGrams": 100.0
+ },
+ {
+  "id": "papaya",
+  "nameZh": "木瓜",
+  "nameEn": "Papaya",
+  "aliases": [],
+  "kcalPer100g": 43.0,
+  "servingLabelZh": "1份",
+  "servingLabelEn": "1 serving",
+  "servingGrams": 150.0
+ },
+ {
+  "id": "raisins",
+  "nameZh": "葡萄干",
+  "nameEn": "Raisins",
+  "aliases": [
+   "raisin"
+  ],
+  "kcalPer100g": 299.0,
+  "servingLabelZh": "1把",
+  "servingLabelEn": "1 handful",
+  "servingGrams": 30.0
+ },
+ {
+  "id": "peanut_roasted",
+  "nameZh": "花生(炒)",
+  "nameEn": "Roasted peanuts",
+  "aliases": [
+   "花生米",
+   "peanuts"
+  ],
+  "kcalPer100g": 589.0,
+  "servingLabelZh": "1把",
+  "servingLabelEn": "1 handful",
+  "servingGrams": 30.0
+ },
+ {
+  "id": "peanut_raw",
+  "nameZh": "花生仁(生)",
+  "nameEn": "Raw peanuts",
+  "aliases": [
+   "生花生"
+  ],
+  "kcalPer100g": 563.0,
+  "servingLabelZh": "1把",
+  "servingLabelEn": "1 handful",
+  "servingGrams": 30.0
+ },
+ {
+  "id": "almond",
+  "nameZh": "杏仁",
+  "nameEn": "Almonds",
+  "aliases": [
+   "almond"
+  ],
+  "kcalPer100g": 579.0,
+  "servingLabelZh": "1把",
+  "servingLabelEn": "1 handful",
+  "servingGrams": 28.0
+ },
+ {
+  "id": "walnut",
+  "nameZh": "核桃",
+  "nameEn": "Walnuts",
+  "aliases": [
+   "walnut"
+  ],
+  "kcalPer100g": 654.0,
+  "servingLabelZh": "3个",
+  "servingLabelEn": "3 pieces",
+  "servingGrams": 20.0
+ },
+ {
+  "id": "cashew",
+  "nameZh": "腰果",
+  "nameEn": "Cashews",
+  "aliases": [
+   "cashew"
+  ],
+  "kcalPer100g": 553.0,
+  "servingLabelZh": "1把",
+  "servingLabelEn": "1 handful",
+  "servingGrams": 28.0
+ },
+ {
+  "id": "pistachio",
+  "nameZh": "开心果",
+  "nameEn": "Pistachios",
+  "aliases": [],
+  "kcalPer100g": 560.0,
+  "servingLabelZh": "1把",
+  "servingLabelEn": "1 handful",
+  "servingGrams": 28.0
+ },
+ {
+  "id": "hazelnut",
+  "nameZh": "榛子",
+  "nameEn": "Hazelnuts",
+  "aliases": [],
+  "kcalPer100g": 628.0,
+  "servingLabelZh": "1把",
+  "servingLabelEn": "1 handful",
+  "servingGrams": 28.0
+ },
+ {
+  "id": "macadamia",
+  "nameZh": "夏威夷果",
+  "nameEn": "Macadamia nuts",
+  "aliases": [
+   "macadamia"
+  ],
+  "kcalPer100g": 718.0,
+  "servingLabelZh": "1把",
+  "servingLabelEn": "1 handful",
+  "servingGrams": 28.0
+ },
+ {
+  "id": "sunflower_seeds",
+  "nameZh": "葵花籽(炒)",
+  "nameEn": "Roasted sunflower seeds",
+  "aliases": [
+   "瓜子"
+  ],
+  "kcalPer100g": 616.0,
+  "servingLabelZh": "1把",
+  "servingLabelEn": "1 handful",
+  "servingGrams": 30.0
+ },
+ {
+  "id": "pine_nuts",
+  "nameZh": "松子仁",
+  "nameEn": "Pine nuts",
+  "aliases": [
+   "松子"
+  ],
+  "kcalPer100g": 698.0,
+  "servingLabelZh": "1把",
+  "servingLabelEn": "1 handful",
+  "servingGrams": 20.0
+ },
+ {
+  "id": "chestnut",
+  "nameZh": "栗子",
+  "nameEn": "Chestnut",
+  "aliases": [
+   "板栗"
+  ],
+  "kcalPer100g": 185.0,
+  "servingLabelZh": "1份",
+  "servingLabelEn": "1 serving",
+  "servingGrams": 50.0
+ },
+ {
+  "id": "sesame_white",
+  "nameZh": "白芝麻",
+  "nameEn": "Sesame seeds",
+  "aliases": [
+   "芝麻"
+  ],
+  "kcalPer100g": 573.0,
+  "servingLabelZh": "1勺",
+  "servingLabelEn": "1 tbsp",
+  "servingGrams": 9.0
+ },
+ {
+  "id": "sesame_black",
+  "nameZh": "黑芝麻",
+  "nameEn": "Black sesame seeds",
+  "aliases": [],
+  "kcalPer100g": 531.0,
+  "servingLabelZh": "1勺",
+  "servingLabelEn": "1 tbsp",
+  "servingGrams": 9.0
+ },
+ {
+  "id": "peanut_butter",
+  "nameZh": "花生酱",
+  "nameEn": "Peanut butter",
+  "aliases": [],
+  "kcalPer100g": 588.0,
+  "servingLabelZh": "1勺",
+  "servingLabelEn": "1 tbsp",
+  "servingGrams": 16.0
+ },
+ {
+  "id": "chocolate_dark",
+  "nameZh": "黑巧克力",
+  "nameEn": "Dark chocolate",
+  "aliases": [
+   "巧克力",
+   "chocolate"
+  ],
+  "kcalPer100g": 598.0,
+  "servingLabelZh": "1块",
+  "servingLabelEn": "1 piece",
+  "servingGrams": 20.0
+ },
+ {
+  "id": "chocolate_milk",
+  "nameZh": "牛奶巧克力",
+  "nameEn": "Milk chocolate",
+  "aliases": [],
+  "kcalPer100g": 535.0,
+  "servingLabelZh": "1块",
+  "servingLabelEn": "1 piece",
+  "servingGrams": 20.0
+ },
+ {
+  "id": "oil_vegetable",
+  "nameZh": "食用油",
+  "nameEn": "Vegetable oil",
+  "aliases": [
+   "植物油",
+   "大豆油",
+   "cooking oil"
+  ],
+  "kcalPer100g": 899.0,
+  "servingLabelZh": "1勺",
+  "servingLabelEn": "1 tbsp",
+  "servingGrams": 10.0
+ },
+ {
+  "id": "olive_oil",
+  "nameZh": "橄榄油",
+  "nameEn": "Olive oil",
+  "aliases": [],
+  "kcalPer100g": 884.0,
+  "servingLabelZh": "1勺",
+  "servingLabelEn": "1 tbsp",
+  "servingGrams": 10.0
+ },
+ {
+  "id": "lard",
+  "nameZh": "猪油",
+  "nameEn": "Lard",
+  "aliases": [],
+  "kcalPer100g": 827.0,
+  "servingLabelZh": "1勺",
+  "servingLabelEn": "1 tbsp",
+  "servingGrams": 10.0
+ },
+ {
+  "id": "sesame_oil",
+  "nameZh": "香油",
+  "nameEn": "Sesame oil",
+  "aliases": [
+   "麻油"
+  ],
+  "kcalPer100g": 898.0,
+  "servingLabelZh": "1勺",
+  "servingLabelEn": "1 tbsp",
+  "servingGrams": 5.0
+ },
+ {
+  "id": "honey",
+  "nameZh": "蜂蜜",
+  "nameEn": "Honey",
+  "aliases": [],
+  "kcalPer100g": 304.0,
+  "servingLabelZh": "1勺",
+  "servingLabelEn": "1 tbsp",
+  "servingGrams": 20.0
+ },
+ {
+  "id": "sugar_white",
+  "nameZh": "白砂糖",
+  "nameEn": "White sugar",
+  "aliases": [
+   "糖",
+   "sugar"
+  ],
+  "kcalPer100g": 387.0,
+  "servingLabelZh": "1勺",
+  "servingLabelEn": "1 tsp",
+  "servingGrams": 5.0
+ },
+ {
+  "id": "sugar_brown",
+  "nameZh": "红糖",
+  "nameEn": "Brown sugar",
+  "aliases": [],
+  "kcalPer100g": 389.0,
+  "servingLabelZh": "1勺",
+  "servingLabelEn": "1 tsp",
+  "servingGrams": 5.0
+ },
+ {
+  "id": "ketchup",
+  "nameZh": "番茄酱",
+  "nameEn": "Ketchup",
+  "aliases": [
+   "tomato sauce"
+  ],
+  "kcalPer100g": 101.0,
+  "servingLabelZh": "1勺",
+  "servingLabelEn": "1 tbsp",
+  "servingGrams": 17.0
+ },
+ {
+  "id": "mayonnaise",
+  "nameZh": "蛋黄酱",
+  "nameEn": "Mayonnaise",
+  "aliases": [
+   "沙拉酱",
+   "mayo"
+  ],
+  "kcalPer100g": 680.0,
+  "servingLabelZh": "1勺",
+  "servingLabelEn": "1 tbsp",
+  "servingGrams": 14.0
+ },
+ {
+  "id": "cola",
+  "nameZh": "可乐",
+  "nameEn": "Cola",
+  "aliases": [
+   "coke",
+   "汽水"
+  ],
+  "kcalPer100g": 41.0,
+  "servingLabelZh": "1罐",
+  "servingLabelEn": "1 can",
+  "servingGrams": 330.0
+ },
+ {
+  "id": "lemon_lime_soda",
+  "nameZh": "雪碧",
+  "nameEn": "Lemon-lime soda",
+  "aliases": [
+   "sprite",
+   "柠檬汽水"
+  ],
+  "kcalPer100g": 41.0,
+  "servingLabelZh": "1罐",
+  "servingLabelEn": "1 can",
+  "servingGrams": 330.0
+ },
+ {
+  "id": "cola_zero",
+  "nameZh": "无糖可乐",
+  "nameEn": "Diet cola",
+  "aliases": [
+   "zero cola"
+  ],
+  "kcalPer100g": 0.0,
+  "servingLabelZh": "1罐",
+  "servingLabelEn": "1 can",
+  "servingGrams": 330.0
+ },
+ {
+  "id": "orange_juice",
+  "nameZh": "橙汁",
+  "nameEn": "Orange juice",
+  "aliases": [
+   "果汁",
+   "juice"
+  ],
+  "kcalPer100g": 45.0,
+  "servingLabelZh": "1杯",
+  "servingLabelEn": "1 cup",
+  "servingGrams": 250.0
+ },
+ {
+  "id": "apple_juice",
+  "nameZh": "苹果汁",
+  "nameEn": "Apple juice",
+  "aliases": [],
+  "kcalPer100g": 46.0,
+  "servingLabelZh": "1杯",
+  "servingLabelEn": "1 cup",
+  "servingGrams": 250.0
+ },
+ {
+  "id": "beer",
+  "nameZh": "啤酒",
+  "nameEn": "Beer",
+  "aliases": [],
+  "kcalPer100g": 43.0,
+  "servingLabelZh": "1瓶",
+  "servingLabelEn": "1 bottle",
+  "servingGrams": 330.0
+ },
+ {
+  "id": "red_wine",
+  "nameZh": "红酒",
+  "nameEn": "Red wine",
+  "aliases": [
+   "葡萄酒",
+   "wine"
+  ],
+  "kcalPer100g": 85.0,
+  "servingLabelZh": "1杯",
+  "servingLabelEn": "1 glass",
+  "servingGrams": 150.0
+ },
+ {
+  "id": "spirits",
+  "nameZh": "烈酒",
+  "nameEn": "Spirits (40%)",
+  "aliases": [
+   "白酒",
+   "威士忌",
+   "vodka",
+   "whisky"
+  ],
+  "kcalPer100g": 231.0,
+  "servingLabelZh": "1杯",
+  "servingLabelEn": "1 shot",
+  "servingGrams": 45.0
+ },
+ {
+  "id": "coffee_black",
+  "nameZh": "黑咖啡",
+  "nameEn": "Black coffee",
+  "aliases": [
+   "美式",
+   "americano",
+   "coffee"
+  ],
+  "kcalPer100g": 1.0,
+  "servingLabelZh": "1杯",
+  "servingLabelEn": "1 cup",
+  "servingGrams": 240.0
+ },
+ {
+  "id": "sports_drink",
+  "nameZh": "运动饮料",
+  "nameEn": "Sports drink",
+  "aliases": [
+   "gatorade"
+  ],
+  "kcalPer100g": 26.0,
+  "servingLabelZh": "1瓶",
+  "servingLabelEn": "1 bottle",
+  "servingGrams": 500.0
+ },
+ {
+  "id": "energy_drink",
+  "nameZh": "能量饮料",
+  "nameEn": "Energy drink",
+  "aliases": [
+   "红牛",
+   "red bull"
+  ],
+  "kcalPer100g": 45.0,
+  "servingLabelZh": "1罐",
+  "servingLabelEn": "1 can",
+  "servingGrams": 250.0
+ },
+ {
+  "id": "coconut_water",
+  "nameZh": "椰子水",
+  "nameEn": "Coconut water",
+  "aliases": [
+   "椰汁"
+  ],
+  "kcalPer100g": 19.0,
+  "servingLabelZh": "1杯",
+  "servingLabelEn": "1 cup",
+  "servingGrams": 250.0
+ }
+]

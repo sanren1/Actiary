@@ -111,4 +111,72 @@ class RangeStatsTest {
         assertEquals(3, s.exerciseDays)
         assertEquals(Bucket(d(2025, 1, 1), 2, 45, 200), computeStats(days, y, 1L).buckets[0])
     }
+
+    @Test fun chartMetricDietAppendedAtEnd() {
+        assertEquals(
+            listOf(ChartMetric.DURATION, ChartMetric.CALORIES, ChartMetric.COUNT, ChartMetric.DIET),
+            ChartMetric.entries,
+        )
+    }
+
+    @Test fun dietBucketsWeekHasSevenBucketsWithNullEmptyDays() {
+        val week = rangeOf(d(2025, 3, 5), RangeKind.WEEK, DayOfWeek.MONDAY) // 2025-03-03..2025-03-09
+        val totals = mapOf(
+            d(2025, 3, 2).toEpochDay() to 999, // before range
+            d(2025, 3, 3).toEpochDay() to 1800,
+            d(2025, 3, 6).toEpochDay() to 2150,
+            d(2025, 3, 10).toEpochDay() to 888, // after range
+        )
+        val buckets = dietBuckets(week, totals)
+        assertEquals(7, buckets.size)
+        assertEquals(d(2025, 3, 3), buckets[0].start)
+        assertEquals(1800, buckets[0].calories)
+        assertNull(buckets[1].calories)
+        assertNull(buckets[2].calories)
+        assertEquals(2150, buckets[3].calories)
+        assertNull(buckets[4].calories)
+        assertNull(buckets[5].calories)
+        assertNull(buckets[6].calories)
+    }
+
+    @Test fun dietBucketsYearComputesMonthlyDailyAverageAndNullForEmptyMonths() {
+        val year = rangeOf(d(2025, 6, 1), RangeKind.YEAR, DayOfWeek.MONDAY)
+        val totals = mapOf(
+            d(2024, 12, 31).toEpochDay() to 9999, // previous year
+            d(2025, 1, 3).toEpochDay() to 1000,
+            d(2025, 1, 20).toEpochDay() to 2000,
+            d(2025, 3, 5).toEpochDay() to 1000,
+            d(2025, 3, 6).toEpochDay() to 1001, // avg 1000.5 -> 1001
+            d(2026, 1, 1).toEpochDay() to 8888, // next year
+        )
+        val buckets = dietBuckets(year, totals)
+        assertEquals(12, buckets.size)
+        assertEquals(d(2025, 1, 1), buckets[0].start)
+        assertEquals(1500, buckets[0].calories)
+        assertNull(buckets[1].calories)
+        assertEquals(1001, buckets[2].calories)
+        for (m in 3..11) {
+            assertNull(buckets[m].calories)
+        }
+    }
+
+    @Test fun dietRangeSummaryComputesTotalsAverageAndIgnoresOutOfRange() {
+        val week = rangeOf(d(2025, 3, 5), RangeKind.WEEK, DayOfWeek.MONDAY)
+        assertEquals(DietRangeSummary(0, 0, null), dietRangeSummary(week, emptyMap()))
+
+        val onlyOutOfRange = mapOf(
+            d(2025, 3, 2).toEpochDay() to 1500,
+            d(2025, 3, 10).toEpochDay() to 1700,
+        )
+        assertEquals(DietRangeSummary(0, 0, null), dietRangeSummary(week, onlyOutOfRange))
+
+        val mixed = mapOf(
+            d(2025, 3, 2).toEpochDay() to 9999,
+            d(2025, 3, 3).toEpochDay() to 1600,
+            d(2025, 3, 5).toEpochDay() to 1800,
+            d(2025, 3, 9).toEpochDay() to 2000,
+            d(2025, 3, 10).toEpochDay() to 8888,
+        )
+        assertEquals(DietRangeSummary(total = 5400, loggedDays = 3, dailyAverage = 1800), dietRangeSummary(week, mixed))
+    }
 }

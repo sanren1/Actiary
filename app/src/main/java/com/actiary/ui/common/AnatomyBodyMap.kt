@@ -93,10 +93,33 @@ private fun computeFigureRect(canvasWidth: Float, canvasHeight: Float): FigureRe
     )
 }
 
+internal data class GlassHeatmapColors(
+    val unworked: Color,
+    val level1: Color,
+    val level2: Color,
+    val level3: Color,
+)
+
 private val P5MuscleUnworked = Color(0xFF25272C)
 private val P5MuscleLight = Color(0xFF7A141A)
 private val P5BodySilhouetteFill = Color(0xFF1A1B1F)
 private val P5DecorFill = Color(0xFF2A2C32)
+
+internal fun glassHeatmapColors(dark: Boolean): GlassHeatmapColors = if (dark) {
+    GlassHeatmapColors(
+        unworked = Color(0xFF282B32),
+        level1 = Color(0xFF842D34),
+        level2 = Color(0xFFD93B43),
+        level3 = Color(0xFFF2CC4B),
+    )
+} else {
+    GlassHeatmapColors(
+        unworked = Color(0xFFDBDCE0),
+        level1 = Color(0xFFD93B43).copy(alpha = 0.40f),
+        level2 = Color(0xFFD63840),
+        level3 = Color(0xFFEAB928),
+    )
+}
 
 @Composable
 fun AnatomyBodyMap(
@@ -295,44 +318,43 @@ private fun resolveMusclePaint(
         }
     }
 
-    val accent = tokens.accent.accentAction.asColor()
+    val hm = glassHeatmapColors(tokens.dark)
     val neutralText = tokens.neutrals.textSecondary.asColor()
-    val neutralFill = neutralText.copy(alpha = if (tokens.dark) 0.12f else 0.085f)
     val neutralStroke = neutralText.copy(alpha = if (tokens.dark) 0.24f else 0.20f)
 
     return when (style) {
         is BodyMapStyle.Highlight -> {
             when (style.activations[muscle] ?: MuscleActivation.NONE) {
                 MuscleActivation.PRIMARY -> MusclePaint(
-                    fill = accent.copy(alpha = 0.94f),
-                    stroke = accent,
+                    fill = hm.level2,
+                    stroke = hm.level2,
                     strokeWidthDp = 1.15f,
-                            )
+                )
                 MuscleActivation.SECONDARY -> MusclePaint(
-                    fill = accent.copy(alpha = 0.35f),
-                    stroke = accent.copy(alpha = 0.68f),
+                    fill = hm.level1,
+                    stroke = hm.level1.copy(alpha = if (tokens.dark) 0.92f else 0.85f),
                     strokeWidthDp = 0.9f,
-                            )
+                )
                 MuscleActivation.NONE -> MusclePaint(
-                    fill = neutralFill,
+                    fill = hm.unworked,
                     stroke = neutralStroke,
                     strokeWidthDp = 0.65f,
-                            )
+                )
             }
         }
         is BodyMapStyle.Heatmap -> {
             val level = (style.levels[muscle] ?: 0).coerceIn(0, 3)
             val isSelected = style.selected == muscle
             val fill = when (level) {
-                1 -> accent.copy(alpha = 0.28f)
-                2 -> accent.copy(alpha = 0.60f)
-                3 -> accent.copy(alpha = 0.95f)
-                else -> neutralFill
+                1 -> hm.level1
+                2 -> hm.level2
+                3 -> hm.level3
+                else -> hm.unworked
             }
             val baseStroke = when (level) {
-                1 -> accent.copy(alpha = 0.52f)
-                2 -> accent.copy(alpha = 0.78f)
-                3 -> accent
+                1 -> hm.level1.copy(alpha = if (tokens.dark) 0.92f else 0.85f)
+                2 -> hm.level2
+                3 -> hm.level3
                 else -> neutralStroke
             }
             val stroke = if (isSelected) tokens.neutrals.textPrimary.asColor() else baseStroke
@@ -350,7 +372,7 @@ private class RegionLook(bounds: Rect, dark: Boolean) {
         radius = 0.75f * maxOf(bounds.width, bounds.height),
     )
     val shade: Brush = Brush.verticalGradient(
-        colorStops = arrayOf(0.45f to Color.Transparent, 1f to Color.Black.copy(alpha = if (dark) 0.30f else 0.22f)),
+        colorStops = arrayOf(0.45f to Color.Transparent, 1f to Color.Black.copy(alpha = if (dark) 0.14f else 0.10f)),
         startY = bounds.top,
         endY = bounds.bottom,
     )
@@ -422,12 +444,12 @@ private fun DrawScope.drawAnatomicalFigure(
     val bodyFill = if (p5 != null) {
         if (isLightP5) Color(0xFFEAE8E1) else P5BodySilhouetteFill
     } else {
-        neutralText.copy(alpha = if (dark) 0.09f else 0.065f)
+        neutralText.copy(alpha = if (dark) 0.12f else 0.07f)
     }
     val decorFill = if (p5 != null) {
         if (isLightP5) Color(0xFFE4E0D6) else P5DecorFill
     } else {
-        neutralText.copy(alpha = if (dark) 0.16f else 0.12f)
+        neutralText.copy(alpha = if (dark) 0.18f else 0.12f)
     }
     val bodyOutline = if (p5 != null) {
         if (isLightP5) p5.strokeDark.asColor() else p5.strokeLight.asColor().copy(alpha = 0.85f)
@@ -500,7 +522,7 @@ private fun DrawScope.drawRegion(
     drawPath(region.path, paint.fill)
     if (!flat) {
         val look = region.look(dark)
-        val inner = Color.Black.copy(alpha = if (dark) 0.16f else 0.11f)
+        val inner = Color.Black.copy(alpha = if (dark) 0.07f else 0.05f)
         clipPath(region.path) {
             drawRect(look.volume, region.bounds.topLeft, region.bounds.size)
             drawRect(look.shade, region.bounds.topLeft, region.bounds.size)

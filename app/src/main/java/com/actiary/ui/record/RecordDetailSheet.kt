@@ -55,10 +55,12 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.actiary.R
+import com.actiary.data.DietRepository
 import com.actiary.data.RecordRepository
 import com.actiary.data.StrengthRepository
 import com.actiary.data.appearance.UiStyle
 import com.actiary.data.db.DayStatus
+import com.actiary.data.db.DietEntryEntity
 import com.actiary.data.db.ExerciseTypeEntity
 import com.actiary.data.photo.PhotoStore
 import com.actiary.domain.DraftPhoto
@@ -82,9 +84,15 @@ import com.actiary.ui.common.exerciseTypeLabel
 import com.actiary.ui.common.formatStrengthItemMetrics
 import com.actiary.ui.common.isChineseLocale
 import com.actiary.ui.common.labelRes
+import com.actiary.ui.diet.formatKcal
+import com.actiary.ui.diet.portionLabel
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOf
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
+import java.util.Locale
+
+private enum class DetailExit { DISMISS, EDIT_WORKOUT, EDIT_DIET }
 
 @Composable
 internal fun RecordDetailSheet(
@@ -94,13 +102,17 @@ internal fun RecordDetailSheet(
     photoStore: PhotoStore,
     onDismiss: () -> Unit,
     onEdit: () -> Unit,
+    dietRepository: DietRepository,
+    dietEnabled: Boolean,
+    onEditDiet: () -> Unit,
 ) {
     val t = LocalThemeTokens.current
     val primary = t.neutrals.textPrimary.asColor()
     val secondary = t.neutrals.textSecondary.asColor()
     val resources = LocalContext.current.resources
+    val locale = LocalConfiguration.current.locales[0]
     val title = date.format(
-        DateTimeFormatter.ofPattern(stringResource(R.string.day_accessibility_pattern), LocalConfiguration.current.locales[0]),
+        DateTimeFormatter.ofPattern(stringResource(R.string.day_accessibility_pattern), locale),
     )
     val loaded by remember(repository, strengthRepository, date) {
         combine(
@@ -111,6 +123,9 @@ internal fun RecordDetailSheet(
             Triple(day, types.associateBy { it.id }, exercises.associateBy { it.id })
         }
     }.collectAsStateWithLifecycle(null)
+    val dietEntries by remember(dietRepository, date, dietEnabled) {
+        if (dietEnabled) dietRepository.observeDay(date) else flowOf(emptyList())
+    }.collectAsStateWithLifecycle(emptyList())
     val types = loaded?.second.orEmpty()
     val exercises = loaded?.third.orEmpty()
     val isChinese = isChineseLocale()
@@ -124,7 +139,7 @@ internal fun RecordDetailSheet(
         )
     }
     var visible by rememberSaveable { mutableStateOf(true) }
-    var editing by rememberSaveable { mutableStateOf(false) }
+    var exitAction by rememberSaveable { mutableStateOf(DetailExit.DISMISS) }
     var viewingPhoto by rememberSaveable { mutableStateOf<Int?>(null) }
     val photoIndex = viewingPhoto
     val photo = photoIndex?.let { detail?.photos?.getOrNull(it) }
@@ -137,7 +152,13 @@ internal fun RecordDetailSheet(
     GlassSheet(
         visible = visible,
         onRequestClose = { visible = false; true },
-        onExited = { if (editing) onEdit() else onDismiss() },
+        onExited = {
+            when (exitAction) {
+                DetailExit.EDIT_WORKOUT -> onEdit()
+                DetailExit.EDIT_DIET -> onEditDiet()
+                DetailExit.DISMISS -> onDismiss()
+            }
+        },
         title = title,
         covered = photoVisibility.overlayPresent || historyOpen || historyPresent,
     ) {
@@ -155,17 +176,35 @@ internal fun RecordDetailSheet(
                     title, Modifier.weight(1f).semantics { heading() },
                     color = primary, fontSize = 20.sp, fontWeight = if (isP5) FontWeight.Black else FontWeight.SemiBold,
                 )
-                GlassIconButton(
-                    Icons.Outlined.Edit, stringResource(R.string.record_detail_edit),
-                    { editing = true; visible = false },
-                    enabled = visible, glass = false,
-                )
+                if (!dietEnabled) {
+                    GlassIconButton(
+                        Icons.Outlined.Edit, stringResource(R.string.record_detail_edit),
+                        { exitAction = DetailExit.EDIT_WORKOUT; visible = false },
+                        enabled = visible, glass = false,
+                    )
+                }
             }
             Column(
                 Modifier.fillMaxWidth().weight(1f, fill = false)
                     .verticalScroll(rememberScrollState()).padding(top = 4.dp, bottom = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
+                if (dietEnabled) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            stringResource(R.string.detail_section_workout),
+                            Modifier.weight(1f).semantics { heading() },
+                            color = primary,
+                            fontSize = 16.sp,
+                            fontWeight = if (isP5) FontWeight.Black else FontWeight.SemiBold,
+                        )
+                        GlassIconButton(
+                            Icons.Outlined.Edit, stringResource(R.string.record_detail_edit),
+                            { exitAction = DetailExit.EDIT_WORKOUT; visible = false },
+                            enabled = visible, glass = false,
+                        )
+                    }
+                }
                 if (detail != null) {
                     val rest = detail.status == DayStatus.REST
                     val statusTint = if (isP5 && !rest) p5.onBrandFill.asColor() else primary
@@ -208,7 +247,7 @@ internal fun RecordDetailSheet(
                                 focusParts = focus,
                                 focusLabels = focusLabels,
                                 onExerciseClick = { exerciseId ->
-                                    if (visible && !editing && exercises[exerciseId] != null) {
+                                    if (visible && exitAction == DetailExit.DISMISS && exercises[exerciseId] != null) {
                                         historyExerciseId = exerciseId
                                         historyOpen = true
                                         historyPresent = true
@@ -251,6 +290,15 @@ internal fun RecordDetailSheet(
                     }
                 } else if (loaded != null) {
                     Text(stringResource(R.string.day_unrecorded), color = secondary)
+                }
+                if (dietEnabled) {
+                    Spacer(Modifier.height(4.dp))
+                    DetailDietSection(
+                        entries = dietEntries,
+                        locale = locale,
+                        enabled = visible,
+                        onEdit = { exitAction = DetailExit.EDIT_DIET; visible = false },
+                    )
                 }
             }
         }
@@ -499,6 +547,100 @@ private fun DetailPhotos(photos: List<String>, photoStore: PhotoStore, enabled: 
                     )
                 }
                 repeat(columns - thumbnails.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DetailDietSection(
+    entries: List<DietEntryEntity>,
+    locale: Locale,
+    enabled: Boolean,
+    onEdit: () -> Unit,
+) {
+    val t = LocalThemeTokens.current
+    val isP5 = LocalUiStyle.current == UiStyle.PERSONA_5
+    val p5 = LocalP5Tokens.current
+    val p5Stroke = if (t.dark) p5.strokeLight.asColor() else p5.strokeDark.asColor()
+    val p5Shadow = if (t.dark) p5.shadowColor.asColor() else p5.strokeDark.asColor()
+    val primary = t.neutrals.textPrimary.asColor()
+    val secondary = t.neutrals.textSecondary.asColor()
+    val unit = stringResource(R.string.diet_kcal_unit)
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                stringResource(R.string.detail_section_diet),
+                Modifier.weight(1f).semantics { heading() },
+                color = primary,
+                fontSize = 16.sp,
+                fontWeight = if (isP5) FontWeight.Black else FontWeight.SemiBold,
+            )
+            if (entries.isNotEmpty()) {
+                Text(
+                    "${formatKcal(entries.sumOf { it.calories }, locale)} $unit",
+                    color = primary,
+                    fontSize = 14.sp,
+                    fontWeight = if (isP5) FontWeight.Bold else FontWeight.Medium,
+                )
+            }
+            GlassIconButton(
+                Icons.Outlined.Edit,
+                stringResource(R.string.record_detail_edit),
+                onEdit,
+                enabled = enabled,
+                glass = false,
+            )
+        }
+        if (entries.isEmpty()) {
+            Text(stringResource(R.string.day_unrecorded), color = secondary)
+        } else {
+            Column(
+                Modifier.fillMaxWidth()
+                    .then(
+                        if (isP5) {
+                            Modifier.p5Surface(
+                                variant = P5ShapeVariant.CARD,
+                                fillColor = t.neutrals.surface.asColor(),
+                                strokeColor = p5Stroke,
+                                shadowColor = p5Shadow,
+                                strokeWidth = 2.dp,
+                                shadowOffset = DpOffset(3.dp, 3.dp),
+                            )
+                        } else {
+                            Modifier.background(t.neutrals.surface.asColor(), RoundedCornerShape(12.dp))
+                        },
+                    )
+                    .padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                entries.forEach { e ->
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            e.foodName,
+                            Modifier.weight(1f),
+                            color = primary,
+                            fontSize = 14.sp,
+                            fontWeight = if (isP5) FontWeight.Bold else FontWeight.Normal,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            listOfNotNull(portionLabel(e.amount, e.unit), "${formatKcal(e.calories, locale)} $unit").joinToString(" · "),
+                            color = secondary,
+                            fontSize = 14.sp,
+                            maxLines = 1,
+                        )
+                    }
+                }
             }
         }
     }

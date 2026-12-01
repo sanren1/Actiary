@@ -139,11 +139,29 @@
                 android:ellipsize="end"
                 android:gravity="center"
                 android:maxLines="1"
-                android:paddingHorizontal="10dp"
+                android:paddingHorizontal="8dp"
                 android:text="@string/widget_action_record"
                 android:textColor="#FFFFFFFF"
                 android:textSize="13sp"
                 android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/widget_btn_diet"
+                android:layout_width="0dp"
+                android:layout_height="38dp"
+                android:layout_marginEnd="8dp"
+                android:layout_weight="1"
+                android:background="@drawable/widget_pill_bg"
+                android:backgroundTint="#FFF0F1F0"
+                android:ellipsize="end"
+                android:gravity="center"
+                android:maxLines="1"
+                android:paddingHorizontal="8dp"
+                android:text="@string/widget_log_food"
+                android:textColor="#FF22262A"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
 
             <TextView
                 android:id="@+id/widget_btn_rest"
@@ -155,7 +173,7 @@
                 android:ellipsize="end"
                 android:gravity="center"
                 android:maxLines="1"
-                android:paddingHorizontal="10dp"
+                android:paddingHorizontal="8dp"
                 android:text="@string/widget_action_rest"
                 android:textColor="#FF22262A"
                 android:textSize="13sp"

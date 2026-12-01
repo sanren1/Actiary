@@ -20,6 +20,7 @@ class SettingsPageTest {
             SettingsPage.GENERAL,
             SettingsPage.TYPES,
             SettingsPage.WORKOUT_PLANS,
+            SettingsPage.DIET,
             SettingsPage.DATA,
             SettingsPage.ABOUT,
         )

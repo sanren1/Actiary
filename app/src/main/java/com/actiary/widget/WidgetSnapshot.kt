@@ -89,6 +89,9 @@ internal data class WidgetSnapshot(
     val strengthSummary: String? = null,
     val recommendedPlanLabel: String? = null,
     val nonFreeformTypeLabels: List<String> = emptyList(),
+    val dietEnabled: Boolean = false,
+    val todayDietCalories: Int? = null,
+    val dailyCalorieGoal: Int? = null,
 ) {
     val recentExercisedDays: Int get() = weekDots.count { it.state == DayState.EXERCISED }
 }
@@ -113,20 +116,26 @@ internal fun resolveWidgetSummary(
     restSummary: String,
     emptySummary: String,
     recommendedPlanText: (String) -> String,
-): String = when (snapshot.todayState) {
-    DayState.EXERCISED -> {
-        val strength = snapshot.strengthSummary?.takeIf { it.isNotBlank() }
-        when {
-            strength != null -> (listOf(strength) + snapshot.nonFreeformTypeLabels).joinToString(" · ")
-            snapshot.typeLabels.isNotEmpty() -> snapshot.typeLabels.joinToString(" · ")
-            else -> checkedInFallback
+    dietText: ((Int) -> String)? = null,
+): String {
+    val base = when (snapshot.todayState) {
+        DayState.EXERCISED -> {
+            val strength = snapshot.strengthSummary?.takeIf { it.isNotBlank() }
+            when {
+                strength != null -> (listOf(strength) + snapshot.nonFreeformTypeLabels).joinToString(" · ")
+                snapshot.typeLabels.isNotEmpty() -> snapshot.typeLabels.joinToString(" · ")
+                else -> checkedInFallback
+            }
+        }
+        DayState.REST -> restSummary
+        DayState.UNRECORDED -> {
+            val plan = snapshot.recommendedPlanLabel?.takeIf { it.isNotBlank() }
+            if (plan != null) recommendedPlanText(plan) else emptySummary
         }
     }
-    DayState.REST -> restSummary
-    DayState.UNRECORDED -> {
-        val plan = snapshot.recommendedPlanLabel?.takeIf { it.isNotBlank() }
-        if (plan != null) recommendedPlanText(plan) else emptySummary
-    }
+    val dietKcal = snapshot.todayDietCalories?.takeIf { snapshot.dietEnabled && it > 0 }
+    val dietPart = if (dietKcal != null && dietText != null) dietText(dietKcal).takeIf { it.isNotBlank() } else null
+    return if (dietPart != null) "$base · $dietPart" else base
 }
 
 internal fun buildWidgetSnapshot(
@@ -136,6 +145,9 @@ internal fun buildWidgetSnapshot(
     streakDays: Int = 0,
     strengthSummary: String? = null,
     recommendedPlanLabel: String? = null,
+    dietEnabled: Boolean = false,
+    todayDietCalories: Int? = null,
+    dailyCalorieGoal: Int? = null,
     labelOf: (ExerciseTypeEntity) -> String,
 ): WidgetSnapshot {
     val byEpoch = recentDays.associateBy { it.record.epochDay }
@@ -162,6 +174,8 @@ internal fun buildWidgetSnapshot(
         val state = byEpoch[date.toEpochDay()]?.record?.toDayState() ?: DayState.UNRECORDED
         WidgetDayDot(date = date, state = state, isToday = offset == 0)
     }
+    val normalizedDietCalories = if (dietEnabled) todayDietCalories?.takeIf { it > 0 } else null
+    val normalizedCalorieGoal = if (dietEnabled) dailyCalorieGoal?.takeIf { it > 0 } else null
     return WidgetSnapshot(
         today = today,
         todayState = todayState,
@@ -171,5 +185,8 @@ internal fun buildWidgetSnapshot(
         strengthSummary = strengthSummary?.takeIf { todayState == DayState.EXERCISED && it.isNotBlank() },
         recommendedPlanLabel = recommendedPlanLabel?.takeIf { todayState == DayState.UNRECORDED && it.isNotBlank() },
         nonFreeformTypeLabels = nonFreeformLabels,
+        dietEnabled = dietEnabled,
+        todayDietCalories = normalizedDietCalories,
+        dailyCalorieGoal = normalizedCalorieGoal,
     )
 }

@@ -20,6 +20,7 @@ import java.time.YearMonth
 sealed interface TimelineItem {
     data class Month(val month: YearMonth) : TimelineItem
     data class Day(val day: DayWithDetails) : TimelineItem
+    data class DietDay(val epochDay: Long) : TimelineItem
 }
 
 internal data class RecordsPresentation(
@@ -202,6 +203,63 @@ fun timelineItems(days: List<DayWithDetails>, range: DateRange, typeFilter: Long
             month = m
         }
         out += TimelineItem.Day(d)
+    }
+    return out
+}
+
+fun recordsDayIds(
+    exerciseDayIds: List<Long>,
+    dietDays: Set<Long>,
+    typeFilterAll: Boolean,
+    muscleFilter: Boolean,
+    dietEnabled: Boolean,
+): List<Long> {
+    val merged = if (dietEnabled && typeFilterAll && !muscleFilter) {
+        exerciseDayIds + dietDays
+    } else {
+        exerciseDayIds
+    }
+    return merged.distinct().sortedDescending()
+}
+
+internal fun timelineItemsWithDiet(
+    days: List<DayWithDetails>,
+    dietDays: Set<Long>,
+    range: DateRange,
+    typeFilter: Long?,
+    muscleFilter: Boolean,
+    dietEnabled: Boolean,
+): List<TimelineItem> {
+    val shown = days.mapNotNull { d ->
+        val date = LocalDate.ofEpochDay(d.record.epochDay)
+        when {
+            date.isBefore(range.from) || date.isAfter(range.to) -> null
+            typeFilter == null -> d
+            d.record.status != DayStatus.EXERCISED -> null
+            else -> d.copy(entriesWithLogs = d.entriesWithLogs.filter { it.entry.typeId == typeFilter }).takeIf { it.entries.isNotEmpty() }
+        }
+    }
+    val exerciseByDay = shown.associateBy { it.record.epochDay }
+    val fromEpoch = range.from.toEpochDay()
+    val toEpoch = range.to.toEpochDay()
+    val inRangeDietDays = dietDays.filterTo(HashSet()) { it in fromEpoch..toEpoch }
+    val ids = recordsDayIds(
+        exerciseDayIds = shown.map { it.record.epochDay },
+        dietDays = inRangeDietDays,
+        typeFilterAll = typeFilter == null,
+        muscleFilter = muscleFilter,
+        dietEnabled = dietEnabled,
+    )
+    val out = mutableListOf<TimelineItem>()
+    var month: YearMonth? = null
+    for (id in ids) {
+        val m = YearMonth.from(LocalDate.ofEpochDay(id))
+        if (m != month) {
+            out += TimelineItem.Month(m)
+            month = m
+        }
+        val day = exerciseByDay[id]
+        out += if (day != null) TimelineItem.Day(day) else TimelineItem.DietDay(id)
     }
     return out
 }

@@ -230,4 +230,132 @@ class WidgetSnapshotTest {
             }
         }
     }
+
+    @Test
+    fun buildWidgetSnapshotClearsDietFieldsWhenDietDisabled() {
+        val snapshot = buildWidgetSnapshot(
+            today = today,
+            recentDays = emptyList(),
+            typesById = emptyMap(),
+            dietEnabled = false,
+            todayDietCalories = 1680,
+            dailyCalorieGoal = 2000,
+        ) { it.name.orEmpty() }
+
+        assertFalse(snapshot.dietEnabled)
+        assertNull(snapshot.todayDietCalories)
+        assertNull(snapshot.dailyCalorieGoal)
+        assertEquals(DayState.UNRECORDED, snapshot.todayState)
+    }
+
+    @Test
+    fun buildWidgetSnapshotPropagatesDietFieldsAndNormalizesZeroOrNullCalories() {
+        val withDiet = buildWidgetSnapshot(
+            today = today,
+            recentDays = emptyList(),
+            typesById = emptyMap(),
+            dietEnabled = true,
+            todayDietCalories = 1680,
+            dailyCalorieGoal = 2000,
+        ) { it.name.orEmpty() }
+
+        assertTrue(withDiet.dietEnabled)
+        assertEquals(1680, withDiet.todayDietCalories)
+        assertEquals(2000, withDiet.dailyCalorieGoal)
+        // Pure diet day must never become EXERCISED.
+        assertEquals(DayState.UNRECORDED, withDiet.todayState)
+
+        val zeroDiet = buildWidgetSnapshot(
+            today = today,
+            recentDays = emptyList(),
+            typesById = emptyMap(),
+            dietEnabled = true,
+            todayDietCalories = 0,
+            dailyCalorieGoal = 2000,
+        ) { it.name.orEmpty() }
+
+        assertTrue(zeroDiet.dietEnabled)
+        assertNull(zeroDiet.todayDietCalories)
+        assertEquals(2000, zeroDiet.dailyCalorieGoal)
+
+        val nullDiet = buildWidgetSnapshot(
+            today = today,
+            recentDays = emptyList(),
+            typesById = emptyMap(),
+            dietEnabled = true,
+            todayDietCalories = null,
+            dailyCalorieGoal = null,
+        ) { it.name.orEmpty() }
+
+        assertTrue(nullDiet.dietEnabled)
+        assertNull(nullDiet.todayDietCalories)
+        assertNull(nullDiet.dailyCalorieGoal)
+    }
+
+    @Test
+    fun resolveWidgetSummaryAppendsDietLineOnlyWhenDietEnabledAndLogged() {
+        val types = mapOf(
+            1L to ExerciseTypeEntity(id = 1L, builtinKey = "running", name = "Running", sortOrder = 0),
+        )
+        val exercisedWithDiet = buildWidgetSnapshot(
+            today = today,
+            recentDays = listOf(day(today, DayStatus.EXERCISED, typeIds = listOf(1L))),
+            typesById = types,
+            dietEnabled = true,
+            todayDietCalories = 1680,
+        ) { it.name.orEmpty() }
+
+        assertEquals(
+            "Running · Food 1,680 kcal",
+            resolveWidgetSummary(
+                snapshot = exercisedWithDiet,
+                checkedInFallback = "Checked in",
+                restSummary = "Rest day",
+                emptySummary = "No workout logged today",
+                recommendedPlanText = { "Next: $it" },
+                dietText = { "Food 1,680 kcal" },
+            ),
+        )
+
+        val exercisedNoDiet = buildWidgetSnapshot(
+            today = today,
+            recentDays = listOf(day(today, DayStatus.EXERCISED, typeIds = listOf(1L))),
+            typesById = types,
+            dietEnabled = true,
+            todayDietCalories = null,
+        ) { it.name.orEmpty() }
+
+        assertEquals(
+            "Running",
+            resolveWidgetSummary(
+                snapshot = exercisedNoDiet,
+                checkedInFallback = "Checked in",
+                restSummary = "Rest day",
+                emptySummary = "No workout logged today",
+                recommendedPlanText = { "Next: $it" },
+                dietText = { "Food $it kcal" },
+            ),
+        )
+
+        val pureDietDay = buildWidgetSnapshot(
+            today = today,
+            recentDays = emptyList(),
+            typesById = emptyMap(),
+            dietEnabled = true,
+            todayDietCalories = 1250,
+        ) { it.name.orEmpty() }
+
+        assertEquals(DayState.UNRECORDED, pureDietDay.todayState)
+        assertEquals(
+            "No workout logged today · Food 1250 kcal",
+            resolveWidgetSummary(
+                snapshot = pureDietDay,
+                checkedInFallback = "Checked in",
+                restSummary = "Rest day",
+                emptySummary = "No workout logged today",
+                recommendedPlanText = { "Next: $it" },
+                dietText = { "Food $it kcal" },
+            ),
+        )
+    }
 }

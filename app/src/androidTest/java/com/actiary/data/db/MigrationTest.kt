@@ -282,6 +282,24 @@ class MigrationTest {
         }
     }
 
+    @Test
+    fun migrate10To11_createsDietTable() {
+        helper.createDatabase(TEST_DB, 10).use { db ->
+            db.execSQL("INSERT INTO daily_record (epochDay, status, note, updatedAt) VALUES (100, 'EXERCISED', '', 0)")
+        }
+        helper.runMigrationsAndValidate(TEST_DB, 11, true, ActiaryDatabase.MIGRATION_10_11).use { migrated ->
+            migrated.query("SELECT COUNT(*) FROM daily_record WHERE epochDay = 100").use {
+                it.moveToFirst()
+                assertEquals(1, it.getInt(0))
+            }
+            migrated.execSQL("INSERT INTO diet_entry (epochDay, foodName, calories, sortOrder, createdAt) VALUES (100, 'rice', 200, 0, 0)")
+            migrated.query("SELECT calories FROM diet_entry").use {
+                it.moveToFirst()
+                assertEquals(200, it.getInt(0))
+            }
+        }
+    }
+
     private companion object {
         const val TEST_DB = "migration-test"
     }

@@ -126,6 +126,7 @@ import com.actiary.ui.motion.LocalMotionReduced
 import com.actiary.ui.motion.Motion
 import com.actiary.ui.motion.PredictiveBack
 import com.actiary.ui.motion.PushHost
+import com.actiary.ui.diet.DietSheet
 import com.actiary.ui.motion.backTarget
 import com.actiary.ui.motion.inactiveNavigation
 import com.actiary.ui.motion.rememberPushMotion
@@ -176,6 +177,7 @@ private data class IncomingImport(val uri: String, val isImage: Boolean, val tok
 
 class MainActivity : ComponentActivity() {
     private var openTodayRequest by mutableIntStateOf(0)
+    private var openDietRequest by mutableIntStateOf(0)
     private var incomingImport by mutableStateOf<IncomingImport?>(null)
     private var incomingImportSeq = 0
 
@@ -194,6 +196,10 @@ class MainActivity : ComponentActivity() {
         if (target.getBooleanExtra(EXTRA_OPEN_RECORD_TODAY, false)) {
             target.removeExtra(EXTRA_OPEN_RECORD_TODAY)
             openTodayRequest++
+        }
+        if (target.getBooleanExtra(EXTRA_OPEN_DIET_TODAY, false)) {
+            target.removeExtra(EXTRA_OPEN_DIET_TODAY)
+            openDietRequest++
         }
         val uri: Uri? = when (target.action) {
             Intent.ACTION_SEND -> IntentCompat.getParcelableExtra(target, Intent.EXTRA_STREAM, Uri::class.java)
@@ -221,6 +227,8 @@ class MainActivity : ComponentActivity() {
         val initial = runBlocking { repository.settings.first() }
         val recordsView = runBlocking { container.recordsPrefs.view.first() }
         val initialWeekStart = runBlocking { container.generalPrefs.weekStart.first() }
+        val initialDietEnabled = runBlocking { container.generalPrefs.dietTrackingEnabled.first() }
+        val initialCalorieGoal = runBlocking { container.generalPrefs.dailyCalorieGoal.first() }
         val systemDark = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
         val initialDynamicSeed = ContextCompat.getColor(this, android.R.color.system_accent1_500)
         window.setBackgroundDrawable(ColorDrawable(resolveTheme(initial, systemDark, initialDynamicSeed).neutrals.background))
@@ -229,6 +237,9 @@ class MainActivity : ComponentActivity() {
             val accentColors by repository.accentColors.collectAsStateWithLifecycle(emptyList())
             val weekStart by container.generalPrefs.weekStart.collectAsStateWithLifecycle(initialWeekStart)
             val firstDayOfWeek = weekStart.resolve()
+            // Consumed by Home/Records/widget in later diet tasks.
+            val dietEnabled by container.generalPrefs.dietTrackingEnabled.collectAsStateWithLifecycle(initialDietEnabled)
+            val calorieGoal by container.generalPrefs.dailyCalorieGoal.collectAsStateWithLifecycle(initialCalorieGoal)
             LocalConfiguration.current
             val dynamicSeed = ContextCompat.getColor(LocalContext.current, android.R.color.system_accent1_500)
             val targetTokens = resolveTheme(settings, isSystemInDarkTheme(), dynamicSeed)
@@ -249,6 +260,7 @@ class MainActivity : ComponentActivity() {
                 var selected by rememberSaveable { mutableStateOf(LocalDate.now()) }
                 var editing by rememberSaveable { mutableStateOf<Long?>(null) }
                 var viewing by rememberSaveable { mutableStateOf<Long?>(null) }
+                var dieting by rememberSaveable { mutableStateOf<Long?>(null) }
                 var scanningUri by rememberSaveable { mutableStateOf<String?>(null) }
                 var screenshot by rememberSaveable { mutableStateOf<WorkoutScreenshot?>(null) }
                 var screenshotPhotoFile by rememberSaveable { mutableStateOf<String?>(null) }
@@ -303,6 +315,7 @@ class MainActivity : ComponentActivity() {
                     incomingImport = null
                     tab = Tab.CALENDAR
                     viewing = null
+                    dieting = null
                     editing = null
                     clearScreenshot()
                     if (req.isImage) {
@@ -331,7 +344,18 @@ class MainActivity : ComponentActivity() {
                         tab = Tab.CALENDAR
                         selected = today
                         viewing = null
+                        dieting = null
                         editing = today.toEpochDay()
+                    }
+                }
+                LaunchedEffect(openDietRequest) {
+                    if (openDietRequest > 0 && dietEnabled) {
+                        val today = LocalDate.now()
+                        tab = Tab.CALENDAR
+                        selected = today
+                        viewing = null
+                        editing = null
+                        dieting = today.toEpochDay()
                     }
                 }
                 var settingsPage by rememberSaveable { mutableStateOf(SettingsPage.HOME) }
@@ -401,7 +425,7 @@ class MainActivity : ComponentActivity() {
                 val iconVisibility = rememberOverlayVisibility(pickingTypeIcon)
                 val updateVisibility = rememberOverlayVisibility(availableUpdate != null)
                 val checkInVisibility = rememberOverlayVisibility(checkInCelebration != null)
-                fun hasOverlay() = editing != null || viewing != null ||
+                fun hasOverlay() = editing != null || viewing != null || dieting != null ||
                     accentEditorOpen || pendingAccentRemoval != null || accentRemovalVisibility.overlayPresent ||
                     pendingTypeRemoval != null || editingTypeOpen || pickingTypeIcon || scanningUri != null ||
                     workoutPlansOverlay.hasVisibleOverlay(planDeleteVisibility, customExerciseVisibility) ||
@@ -447,7 +471,7 @@ class MainActivity : ComponentActivity() {
                 val regularInsets = FloatingInsets((navBar - 3.dp).coerceAtLeast(10.dp) + GlassBottomBarHeight + 8.dp)
                 val childInsets = FloatingInsets(navBar)
                 val modalOpen = hasOverlay()
-                val bottomBarProfile = if (editing != null || viewing != null ||
+                val bottomBarProfile = if (editing != null || viewing != null || dieting != null ||
                     resetVisibility.overlayPresent || confirmAppearanceReset || backupModal
                 ) {
                     profile.copy(degraded = true)
@@ -554,6 +578,24 @@ class MainActivity : ComponentActivity() {
                                             editing = day
                                             viewing = null
                                         },
+                                        dietRepository = container.dietRepository,
+                                        dietEnabled = dietEnabled,
+                                        onEditDiet = {
+                                            dieting = day
+                                            viewing = null
+                                        },
+                                    )
+                                }
+                            }
+                            dieting?.let { day ->
+                                key(day) {
+                                    DietSheet(
+                                        date = LocalDate.ofEpochDay(day),
+                                        repository = container.dietRepository,
+                                        builtinFoods = container.builtinFoods,
+                                        versionName = appVersion,
+                                        goal = calorieGoal,
+                                        onDismiss = { dieting = null },
                                     )
                                 }
                             }
@@ -759,6 +801,10 @@ class MainActivity : ComponentActivity() {
                                                     firstDayOfWeek = firstDayOfWeek,
                                                     onSelect = { selected = it },
                                                     onEdit = { editing = it.toEpochDay() },
+                                                    dietRepository = container.dietRepository,
+                                                    dietEnabled = dietEnabled,
+                                                    calorieGoal = calorieGoal,
+                                                    onEditDiet = { dieting = it.toEpochDay() },
                                                 )
                                             }
                                             Tab.RECORDS -> holder.SaveableStateProvider(destination.name) {
@@ -772,6 +818,8 @@ class MainActivity : ComponentActivity() {
                                                     onKind = { lifecycleScope.launch { container.recordsPrefs.setKind(it) } },
                                                     onMetric = { lifecycleScope.launch { container.recordsPrefs.setMetric(it) } },
                                                     onView = { viewing = it.toEpochDay() },
+                                                    dietRepository = container.dietRepository,
+                                                    dietEnabled = dietEnabled,
                                                 )
                                             }
                                             Tab.SETTINGS -> PushHost(push) { page ->
@@ -795,6 +843,20 @@ class MainActivity : ComponentActivity() {
                                                             },
                                                             weekStart = weekStart,
                                                             onWeekStart = { lifecycleScope.launch { container.generalPrefs.setWeekStart(it) } },
+                                                            dietEnabled = dietEnabled,
+                                                            onDietEnabled = {
+                                                                lifecycleScope.launch {
+                                                                    container.generalPrefs.setDietTrackingEnabled(it)
+                                                                    TodayWidgetUpdater.refresh(this@MainActivity)
+                                                                }
+                                                            },
+                                                            calorieGoal = calorieGoal,
+                                                            onCalorieGoal = {
+                                                                lifecycleScope.launch {
+                                                                    container.generalPrefs.setDailyCalorieGoal(it)
+                                                                    TodayWidgetUpdater.refresh(this@MainActivity)
+                                                                }
+                                                            },
                                                             onThemeMode = { lifecycleScope.launch { repository.setThemeMode(it) } },
                                                             onAmoledBlack = { lifecycleScope.launch { repository.setAmoledBlack(it) } },
                                                             accentColors = accentColors,
@@ -1024,5 +1086,6 @@ class MainActivity : ComponentActivity() {
         private const val DAILY_QUOTE_COUNT = 12
         private const val MILESTONE_QUOTE_COUNT = 6
         const val EXTRA_OPEN_RECORD_TODAY = "com.actiary.EXTRA_OPEN_RECORD_TODAY"
+        const val EXTRA_OPEN_DIET_TODAY = "com.actiary.EXTRA_OPEN_DIET_TODAY"
     }
 }

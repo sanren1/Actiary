@@ -57,7 +57,7 @@ import com.actiary.ui.common.LocalFloatingInsets
 import com.actiary.ui.common.PinnedScrollPage
 import com.actiary.ui.common.RootTitle
 
-internal enum class SettingsPage { HOME, APPEARANCE, GENERAL, TYPES, WORKOUT_PLANS, DATA, ABOUT }
+internal enum class SettingsPage { HOME, APPEARANCE, GENERAL, TYPES, WORKOUT_PLANS, DIET, DATA, ABOUT }
 
 /** Navigation parent used by both the system back handler and in-page back buttons. */
 internal fun SettingsPage.parent(): SettingsPage? = when (this) {

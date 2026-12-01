@@ -106,6 +106,27 @@ internal val thirdPartyProjects = listOf(
         "https://github.com/HichamELBSI/react-native-body-highlighter",
         "MIT License (react-native-body-highlighter)",
     ),
+    ThirdPartyProject(
+        "Open Food Facts",
+        R.string.notice_open_food_facts_use,
+        R.string.notice_odbl,
+        "https://world.openfoodfacts.org",
+        "ODbL 1.0 (Open Food Facts)",
+    ),
+    ThirdPartyProject(
+        "USDA FoodData Central",
+        R.string.notice_usda_use,
+        R.string.notice_cc0,
+        "https://fdc.nal.usda.gov",
+        "CC0 1.0 (USDA FoodData Central)",
+    ),
+    ThirdPartyProject(
+        "China Food Composition Tables (6th edition)",
+        R.string.notice_china_food_tables_use,
+        R.string.notice_factual_data,
+        "https://www.chinanutri.cn",
+        "Factual data (China Food Composition Tables)",
+    ),
 )
 
 internal fun readNoticeSections(text: String): Map<String, String> =

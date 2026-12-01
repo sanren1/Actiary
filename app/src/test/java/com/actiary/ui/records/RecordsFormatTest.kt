@@ -97,4 +97,35 @@ class RecordsFormatTest {
         assertEquals(23, midShrink.count { it.alpha == 0.5f })
         assertEquals(week, interpolateBars(month, week, 1f))
     }
+
+    @Test fun recordsDayIdsRespectsDietEnabledAndFilters() {
+        val d1 = LocalDate.of(2025, 3, 1).toEpochDay()
+        val d2 = LocalDate.of(2025, 3, 2).toEpochDay()
+        val d3 = LocalDate.of(2025, 3, 3).toEpochDay()
+        val d4 = LocalDate.of(2025, 3, 4).toEpochDay()
+
+        val exerciseDays = listOf(d1, d3, d1)
+        val dietDays = setOf(d2, d3, d4)
+
+        // dietEnabled = false: never merges diet-only days
+        assertEquals(
+            listOf(d3, d1),
+            recordsDayIds(exerciseDays, dietDays, typeFilterAll = true, muscleFilter = false, dietEnabled = false),
+        )
+        // typeFilterAll = false: does not merge diet-only days
+        assertEquals(
+            listOf(d3, d1),
+            recordsDayIds(exerciseDays, dietDays, typeFilterAll = false, muscleFilter = false, dietEnabled = true),
+        )
+        // muscleFilter = true: does not merge diet-only days
+        assertEquals(
+            listOf(d3, d1),
+            recordsDayIds(exerciseDays, dietDays, typeFilterAll = true, muscleFilter = true, dietEnabled = true),
+        )
+        // dietEnabled = true && typeFilterAll = true && !muscleFilter: merges, deduplicates, sorts descending
+        assertEquals(
+            listOf(d4, d3, d2, d1),
+            recordsDayIds(exerciseDays, dietDays, typeFilterAll = true, muscleFilter = false, dietEnabled = true),
+        )
+    }
 }

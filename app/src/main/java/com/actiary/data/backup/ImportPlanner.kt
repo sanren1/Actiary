@@ -11,6 +11,7 @@ data class LocalSnapshot(
     val dayEpochs: Set<Long>,
     val strengthExercises: List<StrengthExerciseEntity> = emptyList(),
     val workoutPlans: List<WorkoutPlanEntity> = emptyList(),
+    val dietEpochs: Set<Long> = emptySet(),
 )
 
 data class ImportPlan(
@@ -20,6 +21,8 @@ data class ImportPlan(
     val strengthExerciseMap: Map<Long, StrengthExerciseTarget> = emptyMap(),
     val workoutPlanMap: Map<Long, WorkoutPlanTarget> = emptyMap(),
     val reseedStrengthDefaults: Boolean = false,
+    val dietDaysToWrite: List<Long> = emptyList(),
+    val enableDiet: Boolean = false,
 )
 
 sealed interface TypeTarget {
@@ -123,6 +126,8 @@ private fun planImport(local: LocalSnapshot, backup: BackupData, overwrite: Bool
         strengthExerciseMap = strengthExerciseMap,
         workoutPlanMap = workoutPlanMap,
         reseedStrengthDefaults = reseedStrengthDefaults,
+        dietDaysToWrite = backup.dietEntries.map { it.epochDay }.distinct().filter { overwrite || it !in local.dietEpochs },
+        enableDiet = !overwrite && backup.dietEntries.isNotEmpty(),
     )
 }
 

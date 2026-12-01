@@ -51,6 +51,7 @@ import androidx.compose.runtime.key
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.material.icons.outlined.Bedtime
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Restaurant
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -98,6 +99,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.actiary.R
+import com.actiary.data.DietRepository
 import com.actiary.data.RecordRepository
 import com.actiary.data.StrengthRepository
 import com.actiary.data.db.DayStatus
@@ -117,6 +119,9 @@ import com.actiary.domain.RangeKind
 import com.actiary.domain.activeTypeIdsInRange
 import com.actiary.domain.computeMuscleLastTrainedDaysAgo
 import com.actiary.domain.computeMuscleStats
+import com.actiary.domain.dailyDietTotals
+import com.actiary.domain.dietBuckets
+import com.actiary.domain.dietRangeSummary
 import com.actiary.domain.filterDaysByMuscle
 import com.actiary.domain.focusDayMuscles
 import com.actiary.domain.orderMusclesForDisplay
@@ -138,6 +143,7 @@ import com.actiary.theme.resolveP5ChartColors
 import com.actiary.ui.calendar.buildStrengthSummaryText
 import com.actiary.ui.common.AnatomyBodyMap
 import com.actiary.ui.common.BodyMapStyle
+import com.actiary.ui.common.glassHeatmapColors
 import com.actiary.ui.common.LocalFloatingInsets
 import com.actiary.ui.common.PinnedScrollPage
 import com.actiary.ui.common.RootTitle
@@ -146,12 +152,15 @@ import com.actiary.ui.common.exerciseTypeIcon
 import com.actiary.ui.common.exerciseTypeLabel
 import com.actiary.ui.common.formatDaysAgoLabel
 import com.actiary.ui.common.labelRes
+import com.actiary.ui.diet.formatKcal
 import com.actiary.ui.motion.Motion
 import com.actiary.ui.motion.rememberMotionReduced
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 private val BOTTOM_CLEARANCE = 24.dp
 private val TOP_SPACING = 12.dp
@@ -174,6 +183,7 @@ private val ChartMetric.label: Int get() = when (this) {
     ChartMetric.DURATION -> R.string.records_stat_duration
     ChartMetric.CALORIES -> R.string.records_stat_calories
     ChartMetric.COUNT -> R.string.records_stat_count
+    ChartMetric.DIET -> R.string.chart_metric_diet
 }
 
 /** Null (no bar) when the bucket has no value for the metric or it is 0. */
@@ -181,6 +191,7 @@ private fun Bucket.valueOf(m: ChartMetric): Int? = when (m) {
     ChartMetric.DURATION -> minutes
     ChartMetric.CALORIES -> calories
     ChartMetric.COUNT -> count
+    ChartMetric.DIET -> calories
 }?.takeIf { it > 0 }
 
 /** Index of the first bucket reaching the maximum value, or -1 when no bucket has a value. */
@@ -200,6 +211,8 @@ fun RecordsScreen(
     onKind: (RangeKind) -> Unit,
     onMetric: (ChartMetric) -> Unit,
     onView: (LocalDate) -> Unit,
+    dietRepository: DietRepository,
+    dietEnabled: Boolean,
 ) {
     val t = LocalThemeTokens.current
     val isP5 = LocalUiStyle.current == UiStyle.PERSONA_5
@@ -226,6 +239,16 @@ fun RecordsScreen(
     // Keep the previous result paired with its range until the new query emits.
     val loaded by remember(repository, range) { repository.observeRange(range.from, range.to).map { range to it } }
         .collectAsStateWithLifecycle(null)
+    val loadedDiet by remember(dietRepository, range, dietEnabled) {
+        if (dietEnabled) dietRepository.observeRange(range.from, range.to).map { range to dailyDietTotals(it) }
+        else flowOf(range to emptyMap())
+    }.collectAsStateWithLifecycle(null)
+    val dietTotals = if (dietEnabled) loadedDiet?.second.orEmpty() else emptyMap()
+    val availableMetrics = remember(dietEnabled) {
+        if (dietEnabled) ChartMetric.entries else ChartMetric.entries.filter { it != ChartMetric.DIET }
+    }
+    val rawMetric = ChartMetric.entries.getOrElse(metricIx) { ChartMetric.DURATION }
+    val effectiveMetric = if (!dietEnabled && rawMetric == ChartMetric.DIET) ChartMetric.DURATION else rawMetric
     val displayRange = loaded?.first ?: range
     val types by repository.allTypes.collectAsStateWithLifecycle(emptyList())
     val typeById = remember(types) { types.associateBy { it.id } }
@@ -281,23 +304,26 @@ fun RecordsScreen(
     val presentation = remember(loaded, effectiveFilter) {
         loaded?.let { (loadedRange, days) -> recordsPresentation(loadedRange, days, effectiveFilter) }
     }
-    val displayedTimeline = remember(presentation, loaded, effectiveFilter, effectiveSelectedMuscle, exerciseById) {
-        val currentPresentation = presentation ?: return@remember emptyList()
-        val currentLoaded = loaded ?: return@remember currentPresentation.timeline
-        if (effectiveSelectedMuscle == null) {
-            currentPresentation.timeline
+    val displayedTimeline = remember(loaded, effectiveFilter, effectiveSelectedMuscle, exerciseById, dietTotals, dietEnabled) {
+        val currentLoaded = loaded ?: return@remember emptyList()
+        val days = if (effectiveSelectedMuscle == null) {
+            currentLoaded.second
         } else {
-            timelineItems(
-                days = filterDaysByMuscle(
-                    currentLoaded.second,
-                    effectiveSelectedMuscle,
-                    exerciseById,
-                    typeFilter = effectiveFilter,
-                ),
-                range = currentLoaded.first,
+            filterDaysByMuscle(
+                currentLoaded.second,
+                effectiveSelectedMuscle,
+                exerciseById,
                 typeFilter = effectiveFilter,
             )
         }
+        timelineItemsWithDiet(
+            days = days,
+            dietDays = dietTotals.keys,
+            range = currentLoaded.first,
+            typeFilter = effectiveFilter,
+            muscleFilter = effectiveSelectedMuscle != null,
+            dietEnabled = dietEnabled,
+        )
     }
 
     val primary = t.neutrals.textPrimary.asColor()
@@ -374,9 +400,15 @@ fun RecordsScreen(
             if (presentation != null) {
                 item(key = "summary") {
                     SummaryCard(
-                        presentation,
-                        ChartMetric.entries[metricIx], { metricIx = it.ordinal; onMetric(it) },
-                        typeById, colors, reduced,
+                        summary = presentation,
+                        metric = effectiveMetric,
+                        availableMetrics = availableMetrics,
+                        onMetric = { metricIx = it.ordinal; onMetric(it) },
+                        dietTotals = dietTotals,
+                        locale = locale,
+                        typeById = typeById,
+                        colors = colors,
+                        reduced = reduced,
                     ) {
                         val options = listOf(null to stringResource(R.string.records_all)) +
                             activeTypes.map { it.id to exerciseTypeLabel(it) }
@@ -410,8 +442,22 @@ fun RecordsScreen(
                         )
                     }
                 }
-                items(displayedTimeline, key = { if (it is TimelineItem.Day) it.day.record.epochDay else "m${(it as TimelineItem.Month).month}" }) { item ->
-                    val firstEntrance = item is TimelineItem.Day && item.day.record.epochDay !in entered
+                items(
+                    displayedTimeline,
+                    key = {
+                        when (it) {
+                            is TimelineItem.Day -> it.day.record.epochDay
+                            is TimelineItem.DietDay -> it.epochDay
+                            is TimelineItem.Month -> "m${it.month}"
+                        }
+                    },
+                ) { item ->
+                    val epochId = when (item) {
+                        is TimelineItem.Day -> item.day.record.epochDay
+                        is TimelineItem.DietDay -> item.epochDay
+                        is TimelineItem.Month -> null
+                    }
+                    val firstEntrance = epochId != null && epochId !in entered
                     val animation = if (reduced) Modifier else Modifier.animateItem(
                         fadeInSpec = if (firstEntrance) null else tween(Motion.FADE_IN_MS),
                         fadeOutSpec = tween(Motion.FADE_OUT_MS),
@@ -422,15 +468,27 @@ fun RecordsScreen(
                             animation.fillMaxWidth().padding(top = 8.dp).semantics { heading() },
                             style = TextStyle(secondary, 15.sp, FontWeight.SemiBold),
                         )
-                        is TimelineItem.Day -> {
-                            val id = item.day.record.epochDay
+                        is TimelineItem.Day, is TimelineItem.DietDay -> {
+                            val id = epochId!!
+                            val day = (item as? TimelineItem.Day)?.day
                             val entrance = if (reduced) Modifier else {
                                 val opacity = animateFloatAsState(
                                     if (id in entered) 1f else 0f, tween(Motion.FADE_IN_MS), label = "Timeline entry",
                                 )
                                 Modifier.graphicsLayer { alpha = opacity.value }
                             }
-                            DayCard(item.day, typeById, exerciseById, photoStore, cardDateFmt, spokenDateFmt, animation.then(entrance)) {
+                            DayCard(
+                                epochDay = id,
+                                day = day,
+                                dietCalories = if (dietEnabled) dietTotals[id] else null,
+                                typeById = typeById,
+                                exerciseById = exerciseById,
+                                photoStore = photoStore,
+                                dateFmt = cardDateFmt,
+                                spokenDateFmt = spokenDateFmt,
+                                locale = locale,
+                                modifier = animation.then(entrance),
+                            ) {
                                 onView(LocalDate.ofEpochDay(id))
                             }
                         }
@@ -484,7 +542,10 @@ private fun durationText(minutes: Int): String {
 private fun SummaryCard(
     summary: RecordsPresentation,
     metric: ChartMetric,
+    availableMetrics: List<ChartMetric>,
     onMetric: (ChartMetric) -> Unit,
+    dietTotals: Map<Long, Int>,
+    locale: Locale,
     typeById: Map<Long, ExerciseTypeEntity>,
     colors: ChartColors,
     reduced: Boolean,
@@ -493,6 +554,7 @@ private fun SummaryCard(
     val t = LocalThemeTokens.current
     val isP5 = LocalUiStyle.current == UiStyle.PERSONA_5
     val p5 = LocalP5Tokens.current
+    val primary = t.neutrals.textPrimary.asColor()
     val secondary = t.neutrals.textSecondary.asColor()
     val content: @Composable () -> Unit = {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -567,10 +629,54 @@ private fun SummaryCard(
             }
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 GlassSegmentedPicker(
-                    ChartMetric.entries.map { stringResource(it.label) }, metric.ordinal,
-                    { onMetric(ChartMetric.entries[it]) },
+                    availableMetrics.map { stringResource(it.label) },
+                    availableMetrics.indexOf(metric).coerceAtLeast(0),
+                    { onMetric(availableMetrics[it]) },
                 )
-                val chart = RecordsChart(summary.range, summary.filter, metric, summary.stats.buckets)
+                val chart = if (metric == ChartMetric.DIET) {
+                    val dietSummary = remember(summary.range, dietTotals) { dietRangeSummary(summary.range, dietTotals) }
+                    val unit = stringResource(R.string.diet_kcal_unit)
+                    RecordsCrossfade(dietSummary, reduced, Modifier.fillMaxWidth()) { shown, visibility ->
+                        if (shown.dailyAverage == null) {
+                            BasicText(
+                                stringResource(R.string.day_unrecorded),
+                                visibility,
+                                style = TextStyle(secondary, 14.sp, if (isP5) FontWeight.Bold else FontWeight.Normal),
+                            )
+                        } else {
+                            Row(
+                                visibility.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                BasicText(
+                                    "${formatKcal(shown.total, locale)} $unit",
+                                    Modifier.weight(1f),
+                                    style = TextStyle(
+                                        color = primary,
+                                        fontSize = if (isP5) 20.sp else 17.sp,
+                                        fontWeight = if (isP5) FontWeight.Black else FontWeight.SemiBold,
+                                    ),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                BasicText(
+                                    stringResource(R.string.diet_daily_average, formatKcal(shown.dailyAverage, locale)),
+                                    style = TextStyle(
+                                        color = if (isP5) t.accent.accentAction.asColor() else secondary,
+                                        fontSize = 13.sp,
+                                        fontWeight = if (isP5) FontWeight.Bold else FontWeight.Normal,
+                                    ),
+                                    maxLines = 1,
+                                )
+                            }
+                        }
+                    }
+                    val dietChartBuckets = remember(summary.range, dietTotals) { dietBuckets(summary.range, dietTotals) }
+                    RecordsChart(summary.range, null, ChartMetric.DIET, dietChartBuckets)
+                } else {
+                    RecordsChart(summary.range, summary.filter, metric, summary.stats.buckets)
+                }
                 if (isP5) {
                     Box(
                         Modifier
@@ -664,6 +770,7 @@ private fun metricText(metric: ChartMetric, v: Int): String = when (metric) {
     ChartMetric.DURATION -> durationText(v)
     ChartMetric.CALORIES -> stringResource(R.string.records_kcal, v)
     ChartMetric.COUNT -> v.toString()
+    ChartMetric.DIET -> "${formatKcal(v, LocalConfiguration.current.locales[0])} ${stringResource(R.string.diet_kcal_unit)}"
 }
 
 @Composable
@@ -846,6 +953,7 @@ private fun MuscleDistributionCard(
     val primary = t.neutrals.textPrimary.asColor()
     val secondary = t.neutrals.textSecondary.asColor()
     val accent = if (isP5) p5.brandFill.asColor() else t.accent.accentAction.asColor()
+    val hm = glassHeatmapColors(t.dark)
     val p5Stroke = if (t.dark) p5.strokeLight.asColor() else p5.strokeDark.asColor()
     val p5Unworked = if (t.dark) Color(0xFF25272C) else Color(0xFFD8D6CE)
     val p5Level1 = if (t.dark) Color(0xFF7A141A) else p5.brandFill.asColor().copy(alpha = 0.42f)
@@ -996,13 +1104,7 @@ private fun MuscleDistributionCard(
                                 p5.highlightBadge.asColor(),
                             )
                         } else {
-                            val neutralFill = secondary.copy(alpha = if (t.dark) 0.12f else 0.085f)
-                            listOf(
-                                neutralFill,
-                                accent.copy(alpha = 0.28f),
-                                accent.copy(alpha = 0.60f),
-                                accent.copy(alpha = 0.95f),
-                            )
+                            listOf(hm.unworked, hm.level1, hm.level2, hm.level3)
                         }
                         swatches.forEach { swatchColor ->
                             Box(
@@ -1028,11 +1130,19 @@ private fun MuscleDistributionCard(
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        val legendBase = if (isP5) p5.brandFill.asColor() else accent.copy(alpha = 0.95f)
-                        listOf(
-                            legendBase to R.string.records_muscle_legend_primary,
-                            legendBase.copy(alpha = legendBase.alpha * 0.4f) to R.string.records_muscle_legend_secondary,
-                        ).forEach { (swatchColor, label) ->
+                        val legendSwatches = if (isP5) {
+                            val legendBase = p5.brandFill.asColor()
+                            listOf(
+                                legendBase to R.string.records_muscle_legend_primary,
+                                legendBase.copy(alpha = legendBase.alpha * 0.4f) to R.string.records_muscle_legend_secondary,
+                            )
+                        } else {
+                            listOf(
+                                hm.level2 to R.string.records_muscle_legend_primary,
+                                hm.level1 to R.string.records_muscle_legend_secondary,
+                            )
+                        }
+                        legendSwatches.forEach { (swatchColor, label) ->
                             Row(
                                 horizontalArrangement = Arrangement.spacedBy(4.dp),
                                 verticalAlignment = Alignment.CenterVertically,
@@ -1093,10 +1203,10 @@ private fun MuscleDistributionCard(
                                 }
                             } else {
                                 when {
-                                    isSelected -> accent
-                                    stat.heatLevel == 3 -> accent.copy(alpha = 0.95f)
-                                    stat.heatLevel == 2 -> accent.copy(alpha = 0.72f)
-                                    else -> accent.copy(alpha = 0.45f)
+                                    isSelected -> hm.level3
+                                    stat.heatLevel == 3 -> hm.level3
+                                    stat.heatLevel == 2 -> hm.level2
+                                    else -> hm.level1
                                 }
                             }
                             val daysText = stringResource(R.string.records_muscle_days, stat.days)
@@ -1195,6 +1305,7 @@ private fun MuscleDistributionCard(
                                         )
                                     }
                                 } else {
+                                    val secondaryBarColor = if (barColor == hm.level1) barColor.copy(alpha = 0.45f) else hm.level1
                                     Canvas(
                                         Modifier
                                             .fillMaxWidth()
@@ -1208,7 +1319,7 @@ private fun MuscleDistributionCard(
                                         val radius = CornerRadius(size.height / 2f)
                                         // Secondary is drawn full-length first; the primary bar overlays its start.
                                         drawRoundRect(
-                                            barColor.copy(alpha = barColor.alpha * 0.4f),
+                                            secondaryBarColor,
                                             Offset(if (rtl) size.width - totalWidth else 0f, 0f),
                                             Size(totalWidth, size.height),
                                             radius,
@@ -1257,12 +1368,15 @@ private fun MuscleDistributionCard(
 
 @Composable
 private fun DayCard(
-    day: DayWithDetails,
+    epochDay: Long,
+    day: DayWithDetails?,
+    dietCalories: Int?,
     typeById: Map<Long, ExerciseTypeEntity>,
     exerciseById: Map<Long, StrengthExerciseEntity>,
     photoStore: PhotoStore,
     dateFmt: DateTimeFormatter,
     spokenDateFmt: DateTimeFormatter,
+    locale: Locale,
     modifier: Modifier,
     onClick: () -> Unit,
 ) {
@@ -1272,8 +1386,8 @@ private fun DayCard(
     val primary = t.neutrals.textPrimary.asColor()
     val secondary = t.neutrals.textSecondary.asColor()
     val resources = LocalContext.current.resources
-    val photo = day.photos.firstOrNull()
-    val date = LocalDate.ofEpochDay(day.record.epochDay)
+    val photo = day?.photos?.firstOrNull()
+    val date = LocalDate.ofEpochDay(epochDay)
     val rowModifier = if (isP5) {
         modifier
             .fillMaxWidth()
@@ -1304,51 +1418,66 @@ private fun DayCard(
                 date.format(dateFmt), Modifier.clearAndSetSemantics { contentDescription = date.format(spokenDateFmt) },
                 style = TextStyle(primary, 15.sp, FontWeight.SemiBold),
             )
-            if (day.record.status == DayStatus.REST) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Icon(Icons.Outlined.Bedtime, null, Modifier.size(18.dp), tint = secondary)
-                    BasicText(stringResource(R.string.day_rest), style = TextStyle(secondary, 14.sp))
-                }
-            } else if (day.entries.isEmpty()) {
-                BasicText(stringResource(R.string.day_checked_in), style = TextStyle(secondary, 14.sp))
-            } else {
-                day.entriesWithLogs.sortedBy { it.entry.sortOrder }.forEach { entryWithLogs ->
-                    val e = entryWithLogs.entry
-                    val type = typeById[e.typeId] ?: return@forEach
-                    val strengthSummary = buildStrengthSummaryText(
-                        logs = entryWithLogs.strengthLogs,
-                        exercises = exerciseById,
-                        muscleLabel = { resources.getString(it.labelRes()) },
-                        countsLabel = { count, sets -> resources.getString(R.string.strength_summary_counts, count, sets) },
-                    )
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Icon(exerciseTypeIcon(type), null, Modifier.size(18.dp), tint = primary)
-                            BasicText(exerciseTypeLabel(type), style = TextStyle(primary, 14.sp))
-                            val metrics = entryMetrics(e, type) { unit, value -> resources.getString(unit, value) }
-                                .filterNot { (label, _) -> label == R.string.record_heart_rate }
-                                .joinToString(" · ") { it.second }
-                            if (metrics.isNotEmpty()) {
+            if (day != null) {
+                if (day.record.status == DayStatus.REST) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Icon(Icons.Outlined.Bedtime, null, Modifier.size(18.dp), tint = secondary)
+                        BasicText(stringResource(R.string.day_rest), style = TextStyle(secondary, 14.sp))
+                    }
+                } else if (day.entries.isEmpty()) {
+                    BasicText(stringResource(R.string.day_checked_in), style = TextStyle(secondary, 14.sp))
+                } else {
+                    day.entriesWithLogs.sortedBy { it.entry.sortOrder }.forEach { entryWithLogs ->
+                        val e = entryWithLogs.entry
+                        val type = typeById[e.typeId] ?: return@forEach
+                        val strengthSummary = buildStrengthSummaryText(
+                            logs = entryWithLogs.strengthLogs,
+                            exercises = exerciseById,
+                            muscleLabel = { resources.getString(it.labelRes()) },
+                            countsLabel = { count, sets -> resources.getString(R.string.strength_summary_counts, count, sets) },
+                        )
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Icon(exerciseTypeIcon(type), null, Modifier.size(18.dp), tint = primary)
+                                BasicText(exerciseTypeLabel(type), style = TextStyle(primary, 14.sp))
+                                val metrics = entryMetrics(e, type) { unit, value -> resources.getString(unit, value) }
+                                    .filterNot { (label, _) -> label == R.string.record_heart_rate }
+                                    .joinToString(" · ") { it.second }
+                                if (metrics.isNotEmpty()) {
+                                    BasicText(
+                                        metrics, Modifier.weight(1f), style = TextStyle(secondary, 13.sp),
+                                        maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                            }
+                            if (strengthSummary != null) {
                                 BasicText(
-                                    metrics, Modifier.weight(1f), style = TextStyle(secondary, 13.sp),
-                                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                    strengthSummary,
+                                    Modifier.padding(start = 24.dp),
+                                    style = TextStyle(secondary, 12.sp),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
                                 )
                             }
                         }
-                        if (strengthSummary != null) {
-                            BasicText(
-                                strengthSummary,
-                                Modifier.padding(start = 24.dp),
-                                style = TextStyle(secondary, 12.sp),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
                     }
                 }
+                if (day.record.note.isNotBlank()) {
+                    BasicText(day.record.note, style = TextStyle(secondary, 13.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
             }
-            if (day.record.note.isNotBlank()) {
-                BasicText(day.record.note, style = TextStyle(secondary, 13.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (dietCalories != null) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Icon(Icons.Outlined.Restaurant, null, Modifier.size(18.dp), tint = primary)
+                    BasicText(stringResource(R.string.diet_title), style = TextStyle(primary, 14.sp))
+                    BasicText(
+                        "${formatKcal(dietCalories, locale)} ${stringResource(R.string.diet_kcal_unit)}",
+                        Modifier.weight(1f),
+                        style = TextStyle(secondary, 13.sp),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
         }
         if (photo != null) {

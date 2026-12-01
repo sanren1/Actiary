@@ -7,15 +7,18 @@ import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.temporal.TemporalAdjusters
+import kotlin.math.roundToInt
 
 enum class RangeKind { WEEK, MONTH, YEAR }
 
-enum class ChartMetric { DURATION, CALORIES, COUNT }
+enum class ChartMetric { DURATION, CALORIES, COUNT, DIET }
 
 data class DateRange(val kind: RangeKind, val from: LocalDate, val to: LocalDate)
 
 /** [minutes] / [calories] are null when no entry in the bucket has a value. */
 data class Bucket(val start: LocalDate, val count: Int, val minutes: Int?, val calories: Int?)
+
+data class DietRangeSummary(val total: Int, val loggedDays: Int, val dailyAverage: Int?)
 
 data class RangeStats(
     val exerciseDays: Int,
@@ -75,5 +78,40 @@ fun computeStats(days: List<DayWithDetails>, range: DateRange, typeFilter: Long?
         totalCalories = entries.mapNotNull { it.calories }.takeIf { it.isNotEmpty() }?.sum(),
         byType = byType,
         buckets = buckets,
+    )
+}
+
+fun dietBuckets(range: DateRange, totals: Map<Long, Int>): List<Bucket> {
+    val fromEpoch = range.from.toEpochDay()
+    val toEpoch = range.to.toEpochDay()
+    return if (range.kind == RangeKind.YEAR) {
+        val byMonth = totals.entries
+            .filter { (day, _) -> day in fromEpoch..toEpoch }
+            .groupBy({ LocalDate.ofEpochDay(it.key).monthValue }, { it.value })
+        (1..12).map { m ->
+            val values = byMonth[m].orEmpty()
+            val avg = values.takeIf { it.isNotEmpty() }?.let { (it.sum().toDouble() / it.size).roundToInt() }
+            Bucket(LocalDate.of(range.from.year, m, 1), values.size, null, avg)
+        }
+    } else {
+        generateSequence(range.from) { it.plusDays(1) }.takeWhile { !it.isAfter(range.to) }
+            .map { d ->
+                val cal = totals[d.toEpochDay()]
+                Bucket(d, if (cal != null) 1 else 0, null, cal)
+            }
+            .toList()
+    }
+}
+
+fun dietRangeSummary(range: DateRange, totals: Map<Long, Int>): DietRangeSummary {
+    val fromEpoch = range.from.toEpochDay()
+    val toEpoch = range.to.toEpochDay()
+    val values = totals.entries.filter { (day, _) -> day in fromEpoch..toEpoch }.map { it.value }
+    if (values.isEmpty()) return DietRangeSummary(total = 0, loggedDays = 0, dailyAverage = null)
+    val total = values.sum()
+    return DietRangeSummary(
+        total = total,
+        loggedDays = values.size,
+        dailyAverage = (total.toDouble() / values.size).roundToInt(),
     )
 }

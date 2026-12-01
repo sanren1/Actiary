@@ -113,6 +113,26 @@
 - Project: <https://github.com/HichamELBSI/react-native-body-highlighter>
 - Source: <https://github.com/HichamELBSI/react-native-body-highlighter/blob/main/LICENSE>
 
+## Open Food Facts
+
+- Purpose: Online food calorie lookup when there is no local match (search only; results shown are not stored unless the user logs them).
+- License: Open Database License (ODbL) 1.0 (summary below)
+- Project: <https://world.openfoodfacts.org>
+- Source: <https://opendatacommons.org/licenses/odbl/1-0/>
+
+## USDA FoodData Central
+
+- Purpose: Reference values for the built-in food library (nutrition facts only; no files copied).
+- License: CC0 1.0 (Public Domain Dedication; summary below)
+- Project: <https://fdc.nal.usda.gov>
+- Source: <https://fdc.nal.usda.gov/about.html>
+
+## China Food Composition Tables (6th edition)
+
+- Purpose: Reference values for the built-in food library (factual nutrition data; no text or tables copied).
+- License: Factual data, no license text applies
+- Project: <https://www.chinanutri.cn>
+
 ## Apache License 2.0
 
 ```
@@ -381,4 +401,25 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+```
+
+## ODbL 1.0 (Open Food Facts)
+
+```
+Open Food Facts data is available under the Open Database License (ODbL) 1.0.
+Individual contents are under the Database Contents License 1.0.
+Full text: https://opendatacommons.org/licenses/odbl/1-0/
+```
+
+## CC0 1.0 (USDA FoodData Central)
+
+```
+USDA FoodData Central data is dedicated to the public domain under CC0 1.0 Universal.
+Full text: https://creativecommons.org/publicdomain/zero/1.0/
+```
+
+## Factual data (China Food Composition Tables)
+
+```
+Nutrition values are facts and are not subject to copyright. No upstream text or tables are reproduced.
 ```

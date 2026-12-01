@@ -10,6 +10,7 @@ import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.LocalFireDepartment
 import androidx.compose.material.icons.outlined.Palette
+import androidx.compose.material.icons.outlined.Restaurant
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
@@ -35,6 +36,10 @@ internal fun SettingsScreen(
     onAppLanguage: (AppLanguage) -> Unit,
     weekStart: WeekStart,
     onWeekStart: (WeekStart) -> Unit,
+    dietEnabled: Boolean,
+    onDietEnabled: (Boolean) -> Unit,
+    calorieGoal: Int?,
+    onCalorieGoal: (Int?) -> Unit,
     onThemeMode: (ThemeMode) -> Unit,
     onAmoledBlack: (Boolean) -> Unit,
     accentColors: List<String>,
@@ -90,6 +95,11 @@ internal fun SettingsScreen(
                 SettingsRow(
                     stringResource(R.string.strength_plans_title), Icons.AutoMirrored.Outlined.ListAlt, chevron, shape = rowShape,
                 ) { onPage(SettingsPage.WORKOUT_PLANS) }
+                SettingsRow(
+                    stringResource(R.string.settings_diet), Icons.Outlined.Restaurant, chevron,
+                    summary = stringResource(if (dietEnabled) R.string.settings_diet_on else R.string.settings_diet_off),
+                    shape = rowShape,
+                ) { onPage(SettingsPage.DIET) }
             }
             SettingsSectionHeader(stringResource(R.string.settings_section_system))
             SettingsGroup { rowShape ->
@@ -154,6 +164,7 @@ internal fun SettingsScreen(
         )
         SettingsPage.TYPES -> typesContent(onBack)
         SettingsPage.WORKOUT_PLANS -> workoutPlansContent(onBack)
+        SettingsPage.DIET -> DietSettingsScreen(dietEnabled, onDietEnabled, calorieGoal, onCalorieGoal, onBack)
         SettingsPage.DATA -> DataScreen(onBack, onExportBackup, onImportBackup, onCleanOrphanPhotos, onStorageDetails, storageRefreshKey)
         SettingsPage.ABOUT -> AboutScreen(onBack, onOpenNotices, checkingUpdate, onCheckUpdate)
     }
