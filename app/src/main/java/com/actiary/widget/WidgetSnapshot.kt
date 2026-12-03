@@ -1,6 +1,7 @@
 package com.actiary.widget
 
 import com.actiary.data.appearance.AppearanceSettings
+import com.actiary.data.appearance.GlassLevel
 import com.actiary.data.appearance.P5Palette
 import com.actiary.data.appearance.UiStyle
 import com.actiary.data.db.DayStatus
@@ -24,6 +25,58 @@ internal data class WidgetVisualStyle(
     val highlightColor: Int,
     val isLightSurface: Boolean = false,
 )
+
+internal data class WidgetSurfacePaddingDp(
+    val left: Int,
+    val top: Int,
+    val right: Int,
+    val bottom: Int,
+)
+
+internal fun resolveWidgetSurfacePaddingDp(
+    isPersona5: Boolean,
+    isStrip: Boolean,
+    compact: Boolean,
+): WidgetSurfacePaddingDp = if (!isPersona5) {
+    when {
+        isStrip -> WidgetSurfacePaddingDp(10, 8, 10, 8)
+        compact -> WidgetSurfacePaddingDp(12, 12, 12, 12)
+        else -> WidgetSurfacePaddingDp(14, 14, 14, 14)
+    }
+} else {
+    when {
+        isStrip -> WidgetSurfacePaddingDp(14, 10, 15, 11)
+        compact -> WidgetSurfacePaddingDp(15, 14, 17, 16)
+        else -> WidgetSurfacePaddingDp(17, 16, 19, 18)
+    }
+}
+
+internal data class WidgetFrostedAlpha(
+    val topLeft: Int,
+    val bottomRight: Int,
+)
+
+internal fun resolveWidgetFrostedAlpha(
+    glassLevel: GlassLevel,
+    dark: Boolean,
+    amoled: Boolean,
+): WidgetFrostedAlpha = when (glassLevel) {
+    GlassLevel.SOFT -> when {
+        amoled -> WidgetFrostedAlpha(236, 246)
+        dark -> WidgetFrostedAlpha(226, 238)
+        else -> WidgetFrostedAlpha(230, 242)
+    }
+    GlassLevel.BALANCED -> when {
+        amoled -> WidgetFrostedAlpha(218, 232)
+        dark -> WidgetFrostedAlpha(206, 222)
+        else -> WidgetFrostedAlpha(212, 226)
+    }
+    GlassLevel.CLEAR -> when {
+        amoled -> WidgetFrostedAlpha(192, 208)
+        dark -> WidgetFrostedAlpha(178, 194)
+        else -> WidgetFrostedAlpha(184, 200)
+    }
+}
 
 internal fun resolveWidgetVisualStyle(
     settings: AppearanceSettings,

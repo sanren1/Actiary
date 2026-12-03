@@ -1,6 +1,7 @@
 package com.actiary.widget
 
 import com.actiary.data.appearance.AppearanceSettings
+import com.actiary.data.appearance.GlassLevel
 import com.actiary.data.appearance.P5Palette
 import com.actiary.data.appearance.UiStyle
 import com.actiary.data.db.DailyRecordEntity
@@ -357,5 +358,60 @@ class WidgetSnapshotTest {
                 dietText = { "Food $it kcal" },
             ),
         )
+    }
+
+    @Test
+    fun resolveWidgetSurfacePaddingDpPreservesLiquidGlassAndAddsPersona5Clearance() {
+        val lgStrip = resolveWidgetSurfacePaddingDp(isPersona5 = false, isStrip = true, compact = false)
+        val lgCompact = resolveWidgetSurfacePaddingDp(isPersona5 = false, isStrip = false, compact = true)
+        val lgMedium = resolveWidgetSurfacePaddingDp(isPersona5 = false, isStrip = false, compact = false)
+
+        assertEquals(WidgetSurfacePaddingDp(10, 8, 10, 8), lgStrip)
+        assertEquals(WidgetSurfacePaddingDp(12, 12, 12, 12), lgCompact)
+        assertEquals(WidgetSurfacePaddingDp(14, 14, 14, 14), lgMedium)
+
+        val p5Strip = resolveWidgetSurfacePaddingDp(isPersona5 = true, isStrip = true, compact = false)
+        val p5Compact = resolveWidgetSurfacePaddingDp(isPersona5 = true, isStrip = false, compact = true)
+        val p5Medium = resolveWidgetSurfacePaddingDp(isPersona5 = true, isStrip = false, compact = false)
+
+        assertEquals(WidgetSurfacePaddingDp(14, 10, 15, 11), p5Strip)
+        assertEquals(WidgetSurfacePaddingDp(15, 14, 17, 16), p5Compact)
+        assertEquals(WidgetSurfacePaddingDp(17, 16, 19, 18), p5Medium)
+
+        for ((lg, p5) in listOf(lgStrip to p5Strip, lgCompact to p5Compact, lgMedium to p5Medium)) {
+            assertTrue(p5.left > lg.left)
+            assertTrue(p5.top > lg.top)
+            assertTrue(p5.right > lg.right)
+            assertTrue(p5.bottom > lg.bottom)
+            assertTrue(p5.right >= p5.left)
+            assertTrue(p5.bottom >= p5.top)
+        }
+    }
+
+    @Test
+    fun resolveWidgetFrostedAlphaDecreasesAcrossGlassLevelsWithinReadableBounds() {
+        val modes = listOf(
+            "light" to (false to false),
+            "dark" to (true to false),
+            "amoled" to (true to true),
+        )
+        for ((label, mode) in modes) {
+            val (dark, amoled) = mode
+            val soft = resolveWidgetFrostedAlpha(GlassLevel.SOFT, dark = dark, amoled = amoled)
+            val balanced = resolveWidgetFrostedAlpha(GlassLevel.BALANCED, dark = dark, amoled = amoled)
+            val clear = resolveWidgetFrostedAlpha(GlassLevel.CLEAR, dark = dark, amoled = amoled)
+
+            assertTrue("$label topLeft SOFT > BALANCED", soft.topLeft > balanced.topLeft)
+            assertTrue("$label topLeft BALANCED > CLEAR", balanced.topLeft > clear.topLeft)
+            assertTrue("$label bottomRight SOFT > BALANCED", soft.bottomRight > balanced.bottomRight)
+            assertTrue("$label bottomRight BALANCED > CLEAR", balanced.bottomRight > clear.bottomRight)
+
+            for (alpha in listOf(soft, balanced, clear)) {
+                assertTrue("$label topLeft >= 175", alpha.topLeft >= 175)
+                assertTrue("$label topLeft <= 250", alpha.topLeft <= 250)
+                assertTrue("$label bottomRight >= 175", alpha.bottomRight >= 175)
+                assertTrue("$label bottomRight <= 250", alpha.bottomRight <= 250)
+            }
+        }
     }
 }

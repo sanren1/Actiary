@@ -26,6 +26,7 @@ import com.actiary.ActiaryApp
 import com.actiary.MainActivity
 import com.actiary.R
 import com.actiary.data.appearance.AppLanguagePrefs
+import com.actiary.data.appearance.GlassLevel
 import com.actiary.data.db.DayStatus
 import com.actiary.domain.DayDraft
 import com.actiary.domain.DayState
@@ -33,6 +34,7 @@ import com.actiary.domain.computeCurrentStreak
 import com.actiary.domain.recommendNextPlanId
 import com.actiary.domain.toDayState
 import com.actiary.theme.ThemeTokens
+import com.actiary.theme.mix
 import com.actiary.theme.resolveTheme
 import com.actiary.ui.calendar.buildStrengthSummaryText
 import com.actiary.ui.common.exerciseTypeLabel
@@ -228,7 +230,7 @@ internal object TodayWidgetUpdater {
         ) { type ->
             exerciseTypeLabel(type, localized.resources)
         }
-        val strip = buildStripViews(appContext, localized, snapshot, tokens, visualStyle)
+        val strip = buildStripViews(appContext, localized, snapshot, tokens, visualStyle, settings.glassLevel)
         val compact = buildRemoteViews(
             appContext,
             localized,
@@ -236,6 +238,7 @@ internal object TodayWidgetUpdater {
             snapshot,
             tokens,
             visualStyle,
+            settings.glassLevel,
             compact = true,
         )
         val medium = buildRemoteViews(
@@ -245,6 +248,7 @@ internal object TodayWidgetUpdater {
             snapshot,
             tokens,
             visualStyle,
+            settings.glassLevel,
             compact = false,
         )
         val responsive = RemoteViews(
@@ -265,6 +269,7 @@ internal object TodayWidgetUpdater {
         snapshot: WidgetSnapshot,
         tokens: ThemeTokens,
         visualStyle: WidgetVisualStyle,
+        glassLevel: GlassLevel,
     ): RemoteViews {
         val views = RemoteViews(appContext.packageName, R.layout.widget_today_strip)
         val n = tokens.neutrals
@@ -276,8 +281,13 @@ internal object TodayWidgetUpdater {
         )
         views.setImageViewBitmap(
             R.id.widget_bg_image,
-            if (isP5) createP5WidgetBackdrop(260, 110, visualStyle) else createFrostedBackdrop(260, 110, tokens),
+            if (isP5) {
+                createP5WidgetBackdrop(260, 110, visualStyle)
+            } else {
+                createFrostedBackdrop(260, 110, tokens, glassLevel)
+            },
         )
+        applyWidgetSurfacePadding(views, localized, isPersona5 = isP5, isStrip = true, compact = false)
 
         val stripBase = localized.getString(R.string.widget_strip_meta, dateText, snapshot.recentExercisedDays)
         val stripInfo = if (snapshot.dietEnabled && snapshot.todayDietCalories != null) {
@@ -362,6 +372,7 @@ internal object TodayWidgetUpdater {
         snapshot: WidgetSnapshot,
         tokens: ThemeTokens,
         visualStyle: WidgetVisualStyle,
+        glassLevel: GlassLevel,
         compact: Boolean,
     ): RemoteViews {
         val views = RemoteViews(appContext.packageName, layoutId)
@@ -377,8 +388,13 @@ internal object TodayWidgetUpdater {
         val bgWidth = if (compact) 220 else 360
         views.setImageViewBitmap(
             R.id.widget_bg_image,
-            if (isP5) createP5WidgetBackdrop(bgWidth, 200, visualStyle) else createFrostedBackdrop(bgWidth, 200, tokens),
+            if (isP5) {
+                createP5WidgetBackdrop(bgWidth, 200, visualStyle)
+            } else {
+                createFrostedBackdrop(bgWidth, 200, tokens, glassLevel)
+            },
         )
+        applyWidgetSurfacePadding(views, localized, isPersona5 = isP5, isStrip = false, compact = compact)
 
         views.setTextViewText(R.id.widget_date, dateText)
         views.setTextColor(R.id.widget_date, if (isP5) visualStyle.textPrimary else n.textPrimary)
@@ -646,6 +662,26 @@ internal object TodayWidgetUpdater {
         return views
     }
 
+    private fun applyWidgetSurfacePadding(
+        views: RemoteViews,
+        localized: Context,
+        isPersona5: Boolean,
+        isStrip: Boolean,
+        compact: Boolean,
+    ) {
+        val paddingDp = resolveWidgetSurfacePaddingDp(
+            isPersona5 = isPersona5,
+            isStrip = isStrip,
+            compact = compact,
+        )
+        val dm = localized.resources.displayMetrics
+        val leftPx = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, paddingDp.left.toFloat(), dm).toInt()
+        val topPx = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, paddingDp.top.toFloat(), dm).toInt()
+        val rightPx = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, paddingDp.right.toFloat(), dm).toInt()
+        val bottomPx = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, paddingDp.bottom.toFloat(), dm).toInt()
+        views.setViewPadding(R.id.widget_surface, leftPx, topPx, rightPx, bottomPx)
+    }
+
     private fun bindWidgetClicks(
         appContext: Context,
         views: RemoteViews,
@@ -696,7 +732,12 @@ internal object TodayWidgetUpdater {
         }
     }
 
-    private fun createFrostedBackdrop(width: Int, height: Int, tokens: ThemeTokens): Bitmap {
+    private fun createFrostedBackdrop(
+        width: Int,
+        height: Int,
+        tokens: ThemeTokens,
+        glassLevel: GlassLevel,
+    ): Bitmap {
         val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
         val w = width.toFloat()
@@ -704,101 +745,210 @@ internal object TodayWidgetUpdater {
         val rect = RectF(0f, 0f, w, h)
         val radius = 24f * (width / 220f).coerceIn(1f, 1.4f)
         val isAmoled = tokens.dark && tokens.neutrals.background == 0xFF000000.toInt()
+        val frostedAlpha = resolveWidgetFrostedAlpha(glassLevel, tokens.dark, isAmoled)
 
-        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-        val topLeft = when {
-            isAmoled -> 0xD215181D.toInt()
-            tokens.dark -> 0xC4252930.toInt()
-            else -> 0xD6FAFBFB.toInt()
+        val clipPath = Path().apply {
+            addRoundRect(rect, radius, radius, Path.Direction.CW)
         }
-        val bottomRight = when {
-            isAmoled -> 0xE4090B0E.toInt()
-            tokens.dark -> 0xD615181C.toInt()
-            else -> 0xC6ECEEF1.toInt()
-        }
-        paint.shader = LinearGradient(0f, 0f, w, h, topLeft, bottomRight, Shader.TileMode.CLAMP)
-        canvas.drawRoundRect(rect, radius, radius, paint)
+        canvas.save()
+        canvas.clipPath(clipPath)
 
-        // Top-edge glass sheen + gentle top-left specular glow for depth.
-        val topEdgeSheen = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        // 1. Base frosted gradient linked to settings.glassLevel with subtle atmospheric accent tint.
+        val accentRgb = tokens.accent.accentAction
+        val topTintRatio = when {
+            isAmoled -> 0.06
+            tokens.dark -> 0.13
+            else -> 0.11
+        }
+        val bottomTintRatio = when {
+            isAmoled -> 0.05
+            tokens.dark -> 0.11
+            else -> 0.10
+        }
+        val topLeftNeutral = when {
+            isAmoled -> 0xFF171A21.toInt()
+            tokens.dark -> 0xFF252A33.toInt()
+            else -> 0xFFFBFDFE.toInt()
+        }
+        val bottomRightNeutral = when {
+            isAmoled -> 0xFF090B0E.toInt()
+            tokens.dark -> 0xFF14181F.toInt()
+            else -> 0xFFEBF0F5.toInt()
+        }
+        val topLeftBase = mix(topLeftNeutral, accentRgb, topTintRatio)
+        val bottomRightBase = mix(bottomRightNeutral, accentRgb, bottomTintRatio)
+        val basePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             shader = LinearGradient(
-                0f, 0f, 0f, h * 0.36f,
-                when {
-                    isAmoled -> 0x14FFFFFF
-                    tokens.dark -> 0x18FFFFFF
-                    else -> 0x36FFFFFF
-                },
-                0x00000000,
+                0f,
+                0f,
+                w,
+                h,
+                withAlpha(topLeftBase, frostedAlpha.topLeft),
+                withAlpha(bottomRightBase, frostedAlpha.bottomRight),
                 Shader.TileMode.CLAMP,
             )
         }
-        canvas.drawRoundRect(rect, radius, radius, topEdgeSheen)
+        canvas.drawRect(rect, basePaint)
 
-        val sheen = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        // 2. Subtle accent ambient diffusion glows mimicking Liquid Glass internal light scattering.
+        val topGlowAlpha = when {
+            isAmoled -> 0x16
+            tokens.dark -> 0x20
+            else -> 0x18
+        }
+        val bottomGlowAlpha = when {
+            isAmoled -> 0x14
+            tokens.dark -> 0x1A
+            else -> 0x14
+        }
+        val topLeftGlow = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             shader = RadialGradient(
-                w * 0.18f, h * 0.12f, maxOf(w, h) * 0.78f,
-                when {
-                    isAmoled -> 0x12FFFFFF
-                    tokens.dark -> 0x1AFFFFFF
-                    else -> 0x30FFFFFF
-                },
+                w * 0.16f,
+                h * 0.14f,
+                maxOf(w, h) * 0.62f,
+                withAlpha(accentRgb, topGlowAlpha),
                 0x00000000,
                 Shader.TileMode.CLAMP,
             )
         }
-        canvas.drawRoundRect(rect, radius, radius, sheen)
+        canvas.drawRect(rect, topLeftGlow)
 
-        // Subtle deterministic matte frosted grain.
-        val grainLight = Paint().apply { color = if (tokens.dark) 0x0EFFFFFF else 0x16FFFFFF }
-        val grainDark = Paint().apply { color = if (tokens.dark) 0x10000000 else 0x09000000 }
+        val bottomRightGlow = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            shader = RadialGradient(
+                w * 0.86f,
+                h * 0.88f,
+                maxOf(w, h) * 0.58f,
+                withAlpha(accentRgb, bottomGlowAlpha),
+                0x00000000,
+                Shader.TileMode.CLAMP,
+            )
+        }
+        canvas.drawRect(rect, bottomRightGlow)
+
+        // 3. Silky satin 1px micro-grain (soft multi-level alpha scaled by glassLevel).
+        val grainScale = when (glassLevel) {
+            GlassLevel.SOFT -> 1.18f
+            GlassLevel.BALANCED -> 1.0f
+            GlassLevel.CLEAR -> 0.78f
+        }
+        val lightStrongAlpha = ((if (tokens.dark) 11 else 16) * grainScale).toInt().coerceIn(4, 24)
+        val lightSoftAlpha = ((if (tokens.dark) 6 else 9) * grainScale).toInt().coerceIn(3, 15)
+        val darkSoftAlpha = ((if (tokens.dark) 10 else 6) * grainScale).toInt().coerceIn(3, 18)
+
+        val grainLightStrong = Paint().apply { color = withAlpha(0x00FFFFFF, lightStrongAlpha) }
+        val grainLightSoft = Paint().apply { color = withAlpha(0x00FFFFFF, lightSoftAlpha) }
+        val grainDarkSoft = Paint().apply { color = withAlpha(0x00000000, darkSoftAlpha) }
+
+        val ptsLightStrong = FloatArray(width * 2)
+        val ptsLightSoft = FloatArray(width * 2)
+        val ptsDarkSoft = FloatArray(width * 2)
         var seed = 0x51A7C3E1
-        val step = 2
-        var y = 0
-        while (y < height) {
-            var x = 0
-            while (x < width) {
+        for (y in 0 until height) {
+            val yf = y.toFloat()
+            var nLightStrong = 0
+            var nLightSoft = 0
+            var nDarkSoft = 0
+            for (x in 0 until width) {
                 seed = seed * 1664525 + 1013904223
                 val v = (seed ushr 24) and 0xFF
-                if (v > 180) canvas.drawPoint(x.toFloat(), y.toFloat(), grainLight)
-                else if (v < 70) canvas.drawPoint(x.toFloat(), y.toFloat(), grainDark)
-                x += step
-            }
-            y += step
-        }
-
-        // Crisp outer hairline in light mode so card edges stay distinct on bright wallpapers.
-        if (!tokens.dark) {
-            val outerHairline = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                style = Paint.Style.STROKE
-                strokeWidth = 1f
-                color = 0x1C000000
-            }
-            val outerInset = 0.5f
-            canvas.drawRoundRect(
-                RectF(outerInset, outerInset, w - outerInset, h - outerInset),
-                radius,
-                radius,
-                outerHairline,
-            )
-        }
-
-        // Specular glass rim.
-        val rimPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.STROKE
-            strokeWidth = 1.4f
-            shader = LinearGradient(
-                0f, 0f, w, h,
+                val xf = x.toFloat()
                 when {
-                    isAmoled -> intArrayOf(0x38FFFFFF, 0x12FFFFFF, 0x20FFFFFF)
-                    tokens.dark -> intArrayOf(0x46FFFFFF, 0x16FFFFFF, 0x2AFFFFFF)
-                    else -> intArrayOf(0xA8FFFFFF.toInt(), 0x32FFFFFF, 0x6EFFFFFF)
+                    v >= 224 -> {
+                        ptsLightStrong[nLightStrong++] = xf
+                        ptsLightStrong[nLightStrong++] = yf
+                    }
+                    v >= 176 -> {
+                        ptsLightSoft[nLightSoft++] = xf
+                        ptsLightSoft[nLightSoft++] = yf
+                    }
+                    v < 52 -> {
+                        ptsDarkSoft[nDarkSoft++] = xf
+                        ptsDarkSoft[nDarkSoft++] = yf
+                    }
+                }
+            }
+            if (nLightStrong > 0) canvas.drawPoints(ptsLightStrong, 0, nLightStrong, grainLightStrong)
+            if (nLightSoft > 0) canvas.drawPoints(ptsLightSoft, 0, nLightSoft, grainLightSoft)
+            if (nDarkSoft > 0) canvas.drawPoints(ptsDarkSoft, 0, nDarkSoft, grainDarkSoft)
+        }
+
+        // 4. Refined top specular sheen + gentle top-left specular highlight.
+        val topEdgeSheen = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            shader = LinearGradient(
+                0f,
+                0f,
+                0f,
+                h * 0.34f,
+                when {
+                    isAmoled -> 0x12FFFFFF
+                    tokens.dark -> 0x16FFFFFF
+                    else -> 0x34FFFFFF
                 },
-                floatArrayOf(0f, 0.5f, 1f),
+                0x00000000,
                 Shader.TileMode.CLAMP,
             )
         }
-        val inset = if (tokens.dark) 0.9f else 1.4f
-        canvas.drawRoundRect(RectF(inset, inset, w - inset, h - inset), radius, radius, rimPaint)
+        canvas.drawRect(rect, topEdgeSheen)
+
+        val specularSheen = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            shader = RadialGradient(
+                w * 0.18f,
+                h * 0.10f,
+                maxOf(w, h) * 0.72f,
+                when {
+                    isAmoled -> 0x10FFFFFF
+                    tokens.dark -> 0x16FFFFFF
+                    else -> 0x2CFFFFFF
+                },
+                0x00000000,
+                Shader.TileMode.CLAMP,
+            )
+        }
+        canvas.drawRect(rect, specularSheen)
+        canvas.restore()
+
+        // 5. Dual-layer Liquid Glass bevel rim: outer separation hairline + smooth inner bevel stroke.
+        val outerHairline = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = 1f
+            color = when {
+                isAmoled -> 0x20FFFFFF
+                tokens.dark -> 0x24FFFFFF
+                else -> 0x1E000000
+            }
+        }
+        val outerInset = 0.5f
+        canvas.drawRoundRect(
+            RectF(outerInset, outerInset, w - outerInset, h - outerInset),
+            (radius - outerInset).coerceAtLeast(0f),
+            (radius - outerInset).coerceAtLeast(0f),
+            outerHairline,
+        )
+
+        val bevelRimPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = 1.6f
+            shader = LinearGradient(
+                0f,
+                0f,
+                w,
+                h,
+                when {
+                    isAmoled -> intArrayOf(0x3EFFFFFF, 0x12FFFFFF, 0x22FFFFFF)
+                    tokens.dark -> intArrayOf(0x4CFFFFFF, 0x16FFFFFF, 0x2AFFFFFF)
+                    else -> intArrayOf(0xB4FFFFFF.toInt(), 0x36FFFFFF, 0x6EFFFFFF)
+                },
+                floatArrayOf(0f, 0.48f, 1f),
+                Shader.TileMode.CLAMP,
+            )
+        }
+        val innerInset = 1.5f
+        canvas.drawRoundRect(
+            RectF(innerInset, innerInset, w - innerInset, h - innerInset),
+            (radius - innerInset).coerceAtLeast(0f),
+            (radius - innerInset).coerceAtLeast(0f),
+            bevelRimPaint,
+        )
         return bitmap
     }
 
@@ -814,12 +964,12 @@ internal object TodayWidgetUpdater {
         canvas.drawColor(if (style.isLightSurface) style.backgroundColor else P5_INK_BLACK)
 
         // Safe inner geometry: all 4 corners are chamfered inside Android 12+ / OriginOS 16-24dp clip radii.
-        val insetX = (shortSide * 0.045f).coerceIn(4.5f, 8f)
-        val insetY = (shortSide * 0.045f).coerceIn(4.5f, 8f)
-        val shadowDx = (shortSide * 0.032f).coerceIn(3.5f, 6f)
-        val shadowDy = (shortSide * 0.032f).coerceIn(3.5f, 6f)
-        val chamferPrimary = (shortSide * 0.165f).coerceIn(17f, 28f)
-        val chamferSecondary = (shortSide * 0.135f).coerceIn(14f, 23f)
+        val insetX = (shortSide * 0.032f).coerceIn(3f, 6f)
+        val insetY = (shortSide * 0.032f).coerceIn(3f, 6f)
+        val shadowDx = (shortSide * 0.025f).coerceIn(2.5f, 4.5f)
+        val shadowDy = (shortSide * 0.025f).coerceIn(2.5f, 4.5f)
+        val chamferPrimary = (shortSide * 0.105f).coerceIn(10f, 18f)
+        val chamferSecondary = (shortSide * 0.085f).coerceIn(8f, 15f)
 
         val left = insetX
         val top = insetY
@@ -882,7 +1032,7 @@ internal object TodayWidgetUpdater {
             this.style = Paint.Style.FILL
             color = style.accentFill
         }
-        val slashThickness = if (isStrip) 5.5f else 8.5f
+        val slashThickness = if (isStrip) 3.5f else 5.5f
         val topLeftSlash = Path().apply {
             moveTo(left + chamferPrimary, top)
             lineTo(left + chamferPrimary + slashThickness, top)
@@ -904,10 +1054,10 @@ internal object TodayWidgetUpdater {
         // Fine high-contrast speed-line parallel to the top-left chamfer.
         val highlightLinePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             this.style = Paint.Style.STROKE
-            strokeWidth = 1.8f
+            strokeWidth = 1.4f
             color = style.highlightColor
         }
-        val lineOffset = slashThickness + 3f
+        val lineOffset = slashThickness + 2f
         canvas.drawLine(
             left + chamferPrimary + lineOffset,
             top,
