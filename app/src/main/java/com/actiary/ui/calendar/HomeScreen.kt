@@ -1,7 +1,9 @@
 package com.actiary.ui.calendar
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -196,8 +198,12 @@ fun HomeScreen(
     val typesById = remember(types) { types.associateBy { it.id } }
     val exercises by strengthRepository.allExercises.collectAsStateWithLifecycle(emptyList())
     val exercisesById = remember(exercises) { exercises.associateBy { it.id } }
-    val dateFormatter = DateTimeFormatter.ofPattern(stringResource(R.string.day_title_pattern), locale)
-    val spokenDateFormatter = DateTimeFormatter.ofPattern(stringResource(R.string.day_accessibility_pattern), locale)
+    val datePattern = stringResource(R.string.day_title_pattern)
+    val spokenDatePattern = stringResource(R.string.day_accessibility_pattern)
+    val monthPattern = stringResource(R.string.home_month_pattern)
+    val dateFormatter = remember(datePattern, locale) { DateTimeFormatter.ofPattern(datePattern, locale) }
+    val spokenDateFormatter = remember(spokenDatePattern, locale) { DateTimeFormatter.ofPattern(spokenDatePattern, locale) }
+    val monthFormatter = remember(monthPattern, locale) { DateTimeFormatter.ofPattern(monthPattern, locale) }
     val scope = rememberCoroutineScope()
 
     // Collapse progress of the calendar: 0 = full month, 1 = only the selected week.
@@ -207,7 +213,9 @@ fun HomeScreen(
     val settle by rememberUpdatedState<(Float) -> Unit> { target ->
         settling?.cancel()
         if (animationsOff) p = target
-        else settling = scope.launch { animate(p, target, animationSpec = tween(150)) { v, _ -> p = v } }
+        else settling = scope.launch {
+            animate(p, target, animationSpec = spring(dampingRatio = 0.92f, stiffness = 560f)) { v, _ -> p = v }
+        }
     }
     val lastRow = keptRowIndex(visible, visible.atEndOfMonth(), calendar.firstDayOfWeek)
     val rangePx = with(LocalDensity.current) { (CELL_HEIGHT * lastRow).toPx() }
@@ -339,7 +347,7 @@ fun HomeScreen(
                 orientation = Orientation.Vertical,
                 onDragStopped = { if (p > 0f && p < 1f) settle(snapTarget(p)) },
             )
-            val monthLabel = visible.format(DateTimeFormatter.ofPattern(stringResource(R.string.home_month_pattern), locale))
+            val monthLabel = remember(visible, monthFormatter) { visible.format(monthFormatter) }
             val hasPrev = visible > calendar.startMonth
             val hasNext = visible < calendar.endMonth
             if (isP5) {
@@ -450,7 +458,12 @@ fun HomeScreen(
                             detail = details,
                             types = typesById,
                             photoStore = photoStore,
-                            modifier = interaction.padding(16.dp),
+                            modifier = interaction.padding(
+                                start = 16.dp,
+                                top = 16.dp,
+                                end = 16.dp,
+                                bottom = if (dietEnabled) 12.dp else 16.dp,
+                            ),
                             loading = shown == null,
                             exercises = exercisesById,
                         )
@@ -469,11 +482,11 @@ fun HomeScreen(
                                     to > from -> 1
                                     else -> -1
                                 }
-                                val enter = tween<Float>(Motion.FADE_IN_MS)
-                                val exit = tween<Float>(Motion.FADE_OUT_MS)
-                                (fadeIn(enter) + slideInVertically(tween(Motion.FADE_IN_MS)) {
+                                val enter = tween<Float>(150, easing = FastOutSlowInEasing)
+                                val exit = tween<Float>(100, easing = FastOutSlowInEasing)
+                                (fadeIn(enter) + slideInVertically(tween(150, easing = FastOutSlowInEasing)) {
                                     (it * Motion.DAY_DETAIL_SHIFT * direction).roundToInt()
-                                } togetherWith fadeOut(exit) + slideOutVertically(tween(Motion.FADE_OUT_MS)) {
+                                } togetherWith fadeOut(exit) + slideOutVertically(tween(100, easing = FastOutSlowInEasing)) {
                                     (-it * Motion.DAY_DETAIL_SHIFT * direction).roundToInt()
                                 }).using(null)
                             },
@@ -497,20 +510,28 @@ fun HomeScreen(
                         GlassPanel(Modifier.fillMaxWidth()) { body() }
                     }
                 }
-                dayCard(dayDetailCardContent)
-                if (dietEnabled) {
-                    val shownDiet = diet?.takeIf { it.first == selected }
-                    val dietClick = if (canEditDayDetail(selected, shownDiet?.first, shownDiet?.first, today)) {
-                        Modifier.clickable(
-                            onClickLabel = stringResource(R.string.diet_title),
-                            role = Role.Button,
-                            onClick = { onEditDiet(selected) },
-                        )
-                    } else {
-                        Modifier
-                    }
-                    dayCard {
-                        DietCard(shownDiet?.second.orEmpty(), calorieGoal, locale, dietClick.padding(16.dp))
+                dayCard {
+                    Column(Modifier.fillMaxWidth()) {
+                        dayDetailCardContent()
+                        if (dietEnabled) {
+                            val shownDiet = diet?.takeIf { it.first == selected }
+                            val dietClick = if (canEditDayDetail(selected, shownDiet?.first, shownDiet?.first, today)) {
+                                Modifier.clickable(
+                                    onClickLabel = stringResource(R.string.diet_title),
+                                    role = Role.Button,
+                                    onClick = { onEditDiet(selected) },
+                                )
+                            } else {
+                                Modifier
+                            }
+                            DietCard(
+                                entries = shownDiet?.second.orEmpty(),
+                                goal = calorieGoal,
+                                locale = locale,
+                                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+                                onClickModifier = dietClick,
+                            )
+                        }
                     }
                 }
             }

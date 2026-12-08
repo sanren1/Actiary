@@ -36,3 +36,16 @@ fun resolveGlass(level: GlassLevel, tint: GlassTintStrength, tokens: ThemeTokens
     return if (degraded) GlassProfile(0f, 0f, 0f, false, p.highlight, color, true)
     else GlassProfile(p.blur, p.height, p.amount, p.chroma, p.highlight, color, false)
 }
+
+/**
+ * Adds a gentle frosted blur floor and slightly calmer edge refraction for modal overlays
+ * (dialogs, sheets, anchored menus) so underlying page text never clashes with popup content.
+ */
+fun overlayGlassProfile(profile: GlassProfile): GlassProfile {
+    if (profile.degraded) return profile
+    return profile.copy(
+        blurDp = maxOf(profile.blurDp + 3f, 6f),
+        refractionHeightDp = profile.refractionHeightDp * 0.82f,
+        refractionAmountDp = profile.refractionAmountDp * 0.82f,
+    )
+}

@@ -328,11 +328,16 @@ fun RecordsScreen(
 
     val primary = t.neutrals.textPrimary.asColor()
     val secondary = t.neutrals.textSecondary.asColor()
-    val dayFmt = DateTimeFormatter.ofPattern(stringResource(R.string.records_day_pattern), locale)
-    val monthFmt = DateTimeFormatter.ofPattern(stringResource(R.string.home_month_pattern), locale)
-    val yearFmt = DateTimeFormatter.ofPattern(stringResource(R.string.records_year_pattern), locale)
-    val cardDateFmt = DateTimeFormatter.ofPattern(stringResource(R.string.day_title_pattern), locale)
-    val spokenDateFmt = DateTimeFormatter.ofPattern(stringResource(R.string.day_accessibility_pattern), locale)
+    val dayPattern = stringResource(R.string.records_day_pattern)
+    val monthPattern = stringResource(R.string.home_month_pattern)
+    val yearPattern = stringResource(R.string.records_year_pattern)
+    val cardDatePattern = stringResource(R.string.day_title_pattern)
+    val spokenDatePattern = stringResource(R.string.day_accessibility_pattern)
+    val dayFmt = remember(dayPattern, locale) { DateTimeFormatter.ofPattern(dayPattern, locale) }
+    val monthFmt = remember(monthPattern, locale) { DateTimeFormatter.ofPattern(monthPattern, locale) }
+    val yearFmt = remember(yearPattern, locale) { DateTimeFormatter.ofPattern(yearPattern, locale) }
+    val cardDateFmt = remember(cardDatePattern, locale) { DateTimeFormatter.ofPattern(cardDatePattern, locale) }
+    val spokenDateFmt = remember(spokenDatePattern, locale) { DateTimeFormatter.ofPattern(spokenDatePattern, locale) }
 
     val listState = rememberLazyListState()
     val topSpacingPx = with(LocalDensity.current) { TOP_SPACING.roundToPx() }

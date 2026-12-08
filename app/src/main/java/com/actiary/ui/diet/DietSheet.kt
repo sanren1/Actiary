@@ -457,7 +457,7 @@ internal fun DietSheet(
                                 .heightIn(max = 220.dp)
                                 .shadow(10.dp, menuShape)
                                 .clip(menuShape)
-                                .background(t.neutrals.surface.asColor().copy(alpha = if (profile.degraded) 0.98f else 0.88f))
+                                .background(t.neutrals.surface.asColor().copy(alpha = if (profile.degraded) 0.98f else 0.94f))
                                 .border(
                                     1.dp,
                                     if (t.dark) Color.White.copy(alpha = 0.16f) else Color.White.copy(alpha = 0.72f),

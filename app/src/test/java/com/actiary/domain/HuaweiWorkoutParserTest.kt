@@ -162,4 +162,70 @@ class HuaweiWorkoutParserTest {
             RecognizedLine("2026年11月19日21:28", 372, 539, 890, 586),
         )))
     }
+
+    @Test fun freeformSharedPosterReadsSingleDigitDayWithTime() {
+        val lines = listOf(
+            RecognizedLine("154", 40, 110, 115, 160),
+            RecognizedLine("千卡", 118, 134, 145, 152),
+            RecognizedLine("自由训练", 252, 114, 322, 134),
+            RecognizedLine("2026/12/8 21:02", 228, 138, 322, 154),
+            RecognizedLine("活动热量", 66, 180, 120, 196),
+            RecognizedLine("98千卡", 66, 200, 120, 220),
+            RecognizedLine("运动时间", 208, 180, 260, 196),
+            RecognizedLine("00:43:46", 208, 200, 286, 220),
+            RecognizedLine("平均心率", 66, 244, 120, 260),
+            RecognizedLine("93次/分钟", 66, 264, 134, 284),
+        )
+
+        assertEquals(
+            ParsedWorkout(LocalDate.of(2026, 12, 8), "freeform", 44, null, 154, 93, WorkoutMetrics(durationSeconds = 2626)),
+            parseHuaweiWorkout(lines),
+        )
+    }
+
+    @Test fun singleDigitDayWithoutSpaceBeforeTimeDoesNotSwallowTimeDigit() {
+        val dec1 = parseHuaweiWorkout(listOf(
+            RecognizedLine("自由训练", 252, 114, 322, 134),
+            RecognizedLine("2026/12/121:02", 228, 138, 322, 154),
+            RecognizedLine("运动时间", 208, 180, 260, 196),
+            RecognizedLine("00:30:00", 208, 200, 286, 220),
+        ))
+        assertEquals(LocalDate.of(2026, 12, 1), dec1?.date)
+
+        val dec8 = parseHuaweiWorkout(listOf(
+            RecognizedLine("自由训练", 252, 114, 322, 134),
+            RecognizedLine("2026/12/821:02", 228, 138, 322, 154),
+            RecognizedLine("运动时间", 208, 180, 260, 196),
+            RecognizedLine("00:30:00", 208, 200, 286, 220),
+        ))
+        assertEquals(LocalDate.of(2026, 12, 8), dec8?.date)
+    }
+
+    @Test fun dateHandlesMergedTitleAndOcrSeparatorVariants() {
+        val merged = parseHuaweiWorkout(listOf(
+            RecognizedLine("自由训练 2026／12／8 21：02", 180, 120, 340, 150),
+            RecognizedLine("运动时间", 208, 180, 260, 196),
+            RecognizedLine("00:25:00", 208, 200, 286, 220),
+        ))
+        assertEquals(LocalDate.of(2026, 12, 8), merged?.date)
+        assertEquals("freeform", merged?.typeKey)
+
+        val barSlash = parseHuaweiWorkout(listOf(
+            RecognizedLine("户外跑步", 86, 100, 200, 130),
+            RecognizedLine("2026|12|2 19:30", 86, 140, 240, 165),
+            RecognizedLine("运动时间", 86, 200, 160, 220),
+            RecognizedLine("00:40:00", 86, 228, 200, 250),
+        ))
+        assertEquals(LocalDate.of(2026, 12, 2), barSlash?.date)
+        assertEquals("running", barSlash?.typeKey)
+    }
+
+    @Test fun mergeParsedWorkoutsFillsMissingDateFromHeaderCrop() {
+        val primary = ParsedWorkout(null, "freeform", 44, null, 154, 93, WorkoutMetrics(durationSeconds = 2626))
+        val header = ParsedWorkout(LocalDate.of(2026, 12, 8), "freeform", null, null, 154, null)
+        assertEquals(
+            primary.copy(date = LocalDate.of(2026, 12, 8)),
+            mergeParsedWorkouts(primary, header),
+        )
+    }
 }

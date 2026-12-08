@@ -139,7 +139,7 @@ fun MonthCalendar(
     val showLens = gridWidthPx > 0f && selectedInMonth && !state.isScrollInProgress
     val lensAlpha by animateFloatAsState(
         targetValue = if (showLens) 1f else 0f,
-        animationSpec = if (motionStill) snap() else tween(durationMillis = 160),
+        animationSpec = if (motionStill) snap() else tween(durationMillis = 110),
         label = "calendarLensAlpha",
     )
 
@@ -174,7 +174,7 @@ fun MonthCalendar(
                         launch { lensY.animateTo(targetY, p5Spring) }
                     }
                 } else {
-                    val liquidSpring = spring<Float>(dampingRatio = 0.76f, stiffness = 420f)
+                    val liquidSpring = spring<Float>(dampingRatio = 0.78f, stiffness = 520f)
                     coroutineScope {
                         launch { lensX.animateTo(targetX, liquidSpring) }
                         launch { lensY.animateTo(targetY, liquidSpring) }

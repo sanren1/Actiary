@@ -97,6 +97,7 @@ fun Modifier.glassSurface(
     exported: GlassLayer? = null,
     backdrop: GlassBackdrop? = null,
     flat: Boolean = sampling == GlassSampling.Background,
+    profile: GlassProfile = LocalGlassProfile.current,
 ): Modifier {
     if (LocalUiStyle.current == UiStyle.PERSONA_5) {
         val p5 = LocalP5Tokens.current
@@ -110,7 +111,7 @@ fun Modifier.glassSurface(
     }
     val layers = LocalGlassLayers.current
     val src = backdrop ?: if (sampling == GlassSampling.Background) layers.background else layers.content
-    return glass(src, shape, LocalGlassProfile.current, LocalThemeTokens.current.dark, exported, flat = flat)
+    return glass(src, shape, profile, LocalThemeTokens.current.dark, exported, flat = flat)
 }
 
 @Composable

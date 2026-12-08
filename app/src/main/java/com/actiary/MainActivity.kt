@@ -16,8 +16,9 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.updateTransition
@@ -25,11 +26,8 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
@@ -66,6 +64,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -158,6 +159,8 @@ import com.actiary.ui.settings.showsBottomBar
 import com.actiary.widget.TodayWidgetUpdater
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -223,12 +226,20 @@ class MainActivity : ComponentActivity() {
         val backup = ViewModelProvider(this)[BackupActions::class.java]
         val typeActions = ViewModelProvider(this)[AddTypeActions::class.java]
         val repository = container.appearanceRepository
-        // Tiny local DataStore file: a blocking first read at startup avoids a light-theme flash.
-        val initial = runBlocking { repository.settings.first() }
-        val recordsView = runBlocking { container.recordsPrefs.view.first() }
-        val initialWeekStart = runBlocking { container.generalPrefs.weekStart.first() }
-        val initialDietEnabled = runBlocking { container.generalPrefs.dietTrackingEnabled.first() }
-        val initialCalorieGoal = runBlocking { container.generalPrefs.dailyCalorieGoal.first() }
+        // Tiny local DataStore files: read in parallel on IO once at startup to avoid a light-theme flash.
+        val startup = runBlocking(Dispatchers.IO) {
+            val dSettings = async { repository.settings.first() }
+            val dRecordsView = async { container.recordsPrefs.view.first() }
+            val dWeekStart = async { container.generalPrefs.weekStart.first() }
+            val dDietEnabled = async { container.generalPrefs.dietTrackingEnabled.first() }
+            val dCalorieGoal = async { container.generalPrefs.dailyCalorieGoal.first() }
+            arrayOf(dSettings.await(), dRecordsView.await(), dWeekStart.await(), dDietEnabled.await(), dCalorieGoal.await())
+        }
+        val initial = startup[0] as com.actiary.data.appearance.AppearanceSettings
+        val recordsView = startup[1] as com.actiary.data.appearance.RecordsView
+        val initialWeekStart = startup[2] as com.actiary.data.appearance.WeekStart
+        val initialDietEnabled = startup[3] as Boolean
+        val initialCalorieGoal = startup[4] as Int?
         val systemDark = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
         val initialDynamicSeed = ContextCompat.getColor(this, android.R.color.system_accent1_500)
         window.setBackgroundDrawable(ColorDrawable(resolveTheme(initial, systemDark, initialDynamicSeed).neutrals.background))
@@ -282,15 +293,25 @@ class MainActivity : ComponentActivity() {
                 LaunchedEffect(scanningUri) {
                     val uri = scanningUri ?: return@LaunchedEffect
                     val result = try {
-                        val name = screenshotPhotoFile ?: container.recordRepository.stagePickedPhotos(listOf(uri)).single().fileName
-                        val photo = container.photoStore.stagedFile(name)
-                        if (scanningUri != uri) {
-                            photo.delete()
-                            return@LaunchedEffect
+                        coroutineScope {
+                            // Run OCR directly on the original full-resolution URI in parallel with
+                            // staging/compressing the photo so tall Huawei posters stay razor-sharp.
+                            val ocrFromOriginal = async {
+                                runCatching { recognizeWorkoutScreenshot(this@MainActivity, uri) }.getOrNull()
+                            }
+                            val name = screenshotPhotoFile ?: container.recordRepository.stagePickedPhotos(listOf(uri)).single().fileName
+                            val photo = container.photoStore.stagedFile(name)
+                            if (scanningUri != uri) {
+                                photo.delete()
+                                ocrFromOriginal.cancel()
+                                return@coroutineScope null
+                            }
+                            screenshotPhotoFile = name
+                            val localUri = Uri.fromFile(photo).toString()
+                            val parsed = ocrFromOriginal.await()
+                                ?: recognizeWorkoutScreenshot(this@MainActivity, localUri)
+                            parsed?.let { WorkoutScreenshot(localUri, it) }
                         }
-                        screenshotPhotoFile = name
-                        val localUri = Uri.fromFile(photo).toString()
-                        recognizeWorkoutScreenshot(this@MainActivity, localUri)?.let { WorkoutScreenshot(localUri, it) }
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {
@@ -770,221 +791,251 @@ class MainActivity : ComponentActivity() {
                             )
                         },
                     ) {
-                        CompositionLocalProvider(LocalGlassProfile provides bottomBarProfile) {
-                            tabTransition.AnimatedContent(
-                                modifier = Modifier.fillMaxSize().clipToBounds().then(hideBase),
-                                transitionSpec = {
-                                    val fadeInMs = if (reducedMotion) Motion.REDUCED_MAX_MS else Motion.FADE_IN_MS
-                                    val fadeOutMs = if (reducedMotion) Motion.REDUCED_MAX_MS else Motion.FADE_OUT_MS
-                                    val enter = fadeIn(tween(fadeInMs))
-                                    val exit = fadeOut(tween(fadeOutMs))
-                                    if (reducedMotion) {
-                                        enter togetherWith exit
-                                    } else {
-                                        val forward = targetState.ordinal > initialState.ordinal
-                                        val shift = if (forward == ltr) Motion.TAB_SHIFT else -Motion.TAB_SHIFT
-                                        (enter + slideInHorizontally(tween(fadeInMs)) { (it * shift).roundToInt() }) togetherWith
-                                            (exit + slideOutHorizontally(tween(fadeOutMs)) { (-it * shift).roundToInt() })
+                        // Keep visited tabs warm in composition so switching tabs never tears down
+                        // Room subscriptions, calendar state, or chart layouts. Hidden tabs skip draw.
+                        var mountedTabs by remember { mutableStateOf(setOf(tab)) }
+                        if (tab !in mountedTabs) mountedTabs = mountedTabs + tab
+                        Box(Modifier.fillMaxSize().clipToBounds().then(hideBase)) {
+                            Tab.entries.forEach { destination ->
+                                if (destination !in mountedTabs) return@forEach
+                                key(destination) {
+                                    val activeDestination = destination == tab
+                                    val tabAlpha = tabTransition.animateFloat(
+                                        transitionSpec = {
+                                            val duration = when {
+                                                reducedMotion -> Motion.REDUCED_MAX_MS
+                                                targetState == destination -> 160
+                                                else -> 110
+                                            }
+                                            tween(duration, easing = FastOutSlowInEasing)
+                                        },
+                                        label = "tabAlpha-$destination",
+                                    ) { if (it == destination) 1f else 0f }
+                                    val tabShift = tabTransition.animateFloat(
+                                        transitionSpec = {
+                                            val duration = when {
+                                                reducedMotion -> Motion.REDUCED_MAX_MS
+                                                targetState == destination -> 180
+                                                else -> 120
+                                            }
+                                            tween(duration, easing = FastOutSlowInEasing)
+                                        },
+                                        label = "tabShift-$destination",
+                                    ) { current ->
+                                        when {
+                                            reducedMotion || current == destination -> 0f
+                                            (destination.ordinal > current.ordinal) == ltr -> Motion.TAB_SHIFT
+                                            else -> -Motion.TAB_SHIFT
+                                        }
                                     }
-                                },
-                            ) { destination ->
-                                val activeDestination = destination == tab
-                                Box(Modifier.fillMaxSize().then(if (activeDestination) Modifier else Modifier.inactiveNavigation())) {
-                                    CompositionLocalProvider(LocalFloatingInsets provides regularInsets) {
-                                        when (destination) {
-                                            Tab.CALENDAR -> holder.SaveableStateProvider(destination.name) {
-                                                HomeScreen(
-                                                    repository = container.recordRepository,
-                                                    strengthRepository = container.strengthRepository,
-                                                    photoStore = container.photoStore,
-                                                    selected = selected,
-                                                    firstDayOfWeek = firstDayOfWeek,
-                                                    onSelect = { selected = it },
-                                                    onEdit = { editing = it.toEpochDay() },
-                                                    dietRepository = container.dietRepository,
-                                                    dietEnabled = dietEnabled,
-                                                    calorieGoal = calorieGoal,
-                                                    onEditDiet = { dieting = it.toEpochDay() },
-                                                )
+                                    Box(
+                                        Modifier.fillMaxSize()
+                                            .zIndex(if (activeDestination) 1f else 0f)
+                                            .graphicsLayer {
+                                                alpha = tabAlpha.value
+                                                translationX = size.width * tabShift.value
                                             }
-                                            Tab.RECORDS -> holder.SaveableStateProvider(destination.name) {
-                                                RecordsScreen(
-                                                    repository = container.recordRepository,
-                                                    strengthRepository = container.strengthRepository,
-                                                    photoStore = container.photoStore,
-                                                    initialView = recordsView,
-                                                    firstDayOfWeek = firstDayOfWeek,
-                                                    chartPalette = settings.chartPalette,
-                                                    onKind = { lifecycleScope.launch { container.recordsPrefs.setKind(it) } },
-                                                    onMetric = { lifecycleScope.launch { container.recordsPrefs.setMetric(it) } },
-                                                    onView = { viewing = it.toEpochDay() },
-                                                    dietRepository = container.dietRepository,
-                                                    dietEnabled = dietEnabled,
-                                                )
+                                            .drawWithContent {
+                                                if (tabAlpha.value > 0.001f) drawContent()
                                             }
-                                            Tab.SETTINGS -> PushHost(push) { page ->
-                                                val renderPage: @Composable () -> Unit = {
-                                                    val insets = if (page.showsBottomBar()) regularInsets else childInsets
-                                                    CompositionLocalProvider(LocalFloatingInsets provides insets) {
-                                                        SettingsScreen(
-                                                            page = page,
-                                                            onPage = {
-                                                                if (tab == Tab.SETTINGS && page == settingsPage && !hasOverlay()) goToSettings(it)
-                                                            },
-                                                            settings = settings,
-                                                            dynamicSeed = dynamicSeed,
-                                                            appLanguage = initialLanguage,
-                                                            onAppLanguage = { lang ->
-                                                                if (lang != initialLanguage) {
-                                                                    AppLanguagePrefs.save(this@MainActivity, lang)
-                                                                    TodayWidgetUpdater.refresh(this@MainActivity)
-                                                                    recreate()
-                                                                }
-                                                            },
-                                                            weekStart = weekStart,
-                                                            onWeekStart = { lifecycleScope.launch { container.generalPrefs.setWeekStart(it) } },
-                                                            dietEnabled = dietEnabled,
-                                                            onDietEnabled = {
-                                                                lifecycleScope.launch {
-                                                                    container.generalPrefs.setDietTrackingEnabled(it)
-                                                                    TodayWidgetUpdater.refresh(this@MainActivity)
-                                                                }
-                                                            },
-                                                            calorieGoal = calorieGoal,
-                                                            onCalorieGoal = {
-                                                                lifecycleScope.launch {
-                                                                    container.generalPrefs.setDailyCalorieGoal(it)
-                                                                    TodayWidgetUpdater.refresh(this@MainActivity)
-                                                                }
-                                                            },
-                                                            onThemeMode = { lifecycleScope.launch { repository.setThemeMode(it) } },
-                                                            onAmoledBlack = { lifecycleScope.launch { repository.setAmoledBlack(it) } },
-                                                            accentColors = accentColors,
-                                                            onSelectDynamicAccent = {
-                                                                lifecycleScope.launch { repository.selectDynamicAccent() }
-                                                            },
-                                                            onSelectAccent = { hex ->
-                                                                lifecycleScope.launch { repository.selectPaletteAccent(hex) }
-                                                            },
-                                                            onRemoveAccent = { pendingAccentRemoval = it },
-                                                            onGlassLevel = { lifecycleScope.launch { repository.setGlassLevel(it) } },
-                                                            onAmbient = { lifecycleScope.launch { repository.setAmbientBackground(it) } },
-                                                            onResetAppearance = { confirmAppearanceReset = true },
-                                                            onCustomColor = { hex ->
-                                                                if (tab == Tab.SETTINGS && page == settingsPage) {
-                                                                    editingAccent = hex
-                                                                    accentEditorOpen = true
-                                                                }
-                                                            },
-                                                            onChartPalette = { lifecycleScope.launch { repository.setChartPalette(it) } },
-                                                            onUiStyle = { targetStyle ->
-                                                                lifecycleScope.launch { repository.setUiStyle(targetStyle) }
-                                                                val wantP5Icon = targetStyle == UiStyle.PERSONA_5
-                                                                if (isP5IconEnabled(this@MainActivity) != wantP5Icon) {
-                                                                    pendingIconSwitchToP5 = wantP5Icon
-                                                                }
-                                                            },
-                                                            onP5Palette = { lifecycleScope.launch { repository.setP5Palette(it) } },
-                                                            onP5RansomTitle = { lifecycleScope.launch { repository.setP5RansomTitle(it) } },
-                                                            onP5MotionLevel = { lifecycleScope.launch { repository.setP5MotionLevel(it) } },
-                                                            onReduceInAppMotion = { lifecycleScope.launch { repository.setReduceInAppMotion(it) } },
-                                                            isP5IconEnabled = p5IconEnabled,
-                                                            onSelectAppIcon = { wantP5 ->
-                                                                if (wantP5 != p5IconEnabled) {
-                                                                    pendingIconSwitchToP5 = wantP5
-                                                                }
-                                                            },
-                                                            typesContent = { onBack ->
-                                                                CustomTypesScreen(
-                                                                    repository = container.recordRepository,
-                                                                    onBack = onBack,
-                                                                    onRequestAdd = {
-                                                                        if (!hasOverlay()) {
-                                                                            editingType = null
-                                                                            typeIcon = defaultTypeIcon
-                                                                            editingTypeOpen = true
-                                                                        }
-                                                                    },
-                                                                    onRequestEdit = { type ->
-                                                                        if (!hasOverlay()) {
-                                                                            editingType = type
-                                                                            typeIcon = type.iconKey
-                                                                            editingTypeOpen = true
-                                                                        }
-                                                                    },
-                                                                    onRequestRemoval = { pendingTypeRemoval = it },
-                                                                )
-                                                            },
-                                                            workoutPlansContent = { onBack ->
-                                                                WorkoutPlansScreen(
-                                                                    repository = container.strengthRepository,
-                                                                    onBack = onBack,
-                                                                    onRequestNewPlan = {
-                                                                        if (!hasOverlay()) workoutPlansOverlay.openNewPlan()
-                                                                    },
-                                                                    onRequestEditPlan = { plan ->
-                                                                        if (!hasOverlay()) workoutPlansOverlay.openEditPlan(plan)
-                                                                    },
-                                                                    onRequestDeletePlan = { plan ->
-                                                                        if (!hasOverlay()) workoutPlansOverlay.requestDeletePlan(plan)
-                                                                    },
-                                                                    onRequestNewExercise = {
-                                                                        if (!hasOverlay()) workoutPlansOverlay.openNewExercise()
-                                                                    },
-                                                                    onRequestEditExercise = { exercise ->
-                                                                        if (!hasOverlay()) workoutPlansOverlay.openEditExercise(exercise)
-                                                                    },
-                                                                    onRequestExerciseHistory = { exercise ->
-                                                                        if (!hasOverlay()) workoutPlansOverlay.openExerciseHistory(exercise)
-                                                                    },
-                                                                )
-                                                            },
-                                                            onExportBackup = {
-                                                                backup.pickDocument {
-                                                                    val date = LocalDate.now().format(DateTimeFormatter.BASIC_ISO_DATE)
-                                                                    exportPicker.launch("actiary-$date.zip")
-                                                                }
-                                                            },
-                                                            onImportBackup = {
-                                                                backup.pickDocument { importPicker.launch(arrayOf("application/zip", "application/x-zip-compressed")) }
-                                                            },
-                                                            onCleanOrphanPhotos = backup::checkOrphanPhotos,
-                                                            onStorageDetails = { if (!hasOverlay()) storageDetailsOpen = true },
-                                                            storageRefreshKey = storageRefreshKey,
-                                                            onOpenNotices = { if (!hasOverlay()) thirdPartyNoticesOpen = true },
-                                                            checkingUpdate = checkingUpdate,
-                                                            onCheckUpdate = { if (!hasOverlay()) triggerManualUpdateCheck() },
-                                                            onPreviewCheckIn = {
-                                                                if (!hasOverlay()) {
-                                                                    checkInCelebration = CheckInCelebrationData(
-                                                                        kind = CheckInKind.Daily,
-                                                                        streakDays = 5,
-                                                                        weekDays = 3,
-                                                                        totalDays = 18,
-                                                                        quoteIndex = 0,
-                                                                        workoutSummary = null,
-                                                                    )
-                                                                }
-                                                            },
-                                                            onPreviewMilestone = {
-                                                                if (!hasOverlay()) {
-                                                                    checkInCelebration = CheckInCelebrationData(
-                                                                        kind = CheckInKind.StreakMilestone(7),
-                                                                        streakDays = 7,
-                                                                        weekDays = 5,
-                                                                        totalDays = 30,
-                                                                        quoteIndex = 0,
-                                                                        workoutSummary = null,
-                                                                    )
-                                                                }
-                                                            },
-                                                        )
-                                                    }
+                                            .then(if (activeDestination) Modifier else Modifier.inactiveNavigation()),
+                                    ) {
+                                        CompositionLocalProvider(LocalFloatingInsets provides regularInsets) {
+                                            when (destination) {
+                                                Tab.CALENDAR -> holder.SaveableStateProvider(destination.name) {
+                                                    HomeScreen(
+                                                        repository = container.recordRepository,
+                                                        strengthRepository = container.strengthRepository,
+                                                        photoStore = container.photoStore,
+                                                        selected = selected,
+                                                        firstDayOfWeek = firstDayOfWeek,
+                                                        onSelect = { selected = it },
+                                                        onEdit = { editing = it.toEpochDay() },
+                                                        dietRepository = container.dietRepository,
+                                                        dietEnabled = dietEnabled,
+                                                        calorieGoal = calorieGoal,
+                                                        onEditDiet = { dieting = it.toEpochDay() },
+                                                    )
                                                 }
-                                                if (page == SettingsPage.HOME) {
-                                                    holder.SaveableStateProvider(page.name) { renderPage() }
-                                                } else {
-                                                    renderPage()
+                                                Tab.RECORDS -> holder.SaveableStateProvider(destination.name) {
+                                                    RecordsScreen(
+                                                        repository = container.recordRepository,
+                                                        strengthRepository = container.strengthRepository,
+                                                        photoStore = container.photoStore,
+                                                        initialView = recordsView,
+                                                        firstDayOfWeek = firstDayOfWeek,
+                                                        chartPalette = settings.chartPalette,
+                                                        onKind = { lifecycleScope.launch { container.recordsPrefs.setKind(it) } },
+                                                        onMetric = { lifecycleScope.launch { container.recordsPrefs.setMetric(it) } },
+                                                        onView = { viewing = it.toEpochDay() },
+                                                        dietRepository = container.dietRepository,
+                                                        dietEnabled = dietEnabled,
+                                                    )
+                                                }
+                                                Tab.SETTINGS -> PushHost(push) { page ->
+                                                    val renderPage: @Composable () -> Unit = {
+                                                        val insets = if (page.showsBottomBar()) regularInsets else childInsets
+                                                        CompositionLocalProvider(LocalFloatingInsets provides insets) {
+                                                            SettingsScreen(
+                                                                page = page,
+                                                                onPage = {
+                                                                    if (tab == Tab.SETTINGS && page == settingsPage && !hasOverlay()) goToSettings(it)
+                                                                },
+                                                                settings = settings,
+                                                                dynamicSeed = dynamicSeed,
+                                                                appLanguage = initialLanguage,
+                                                                onAppLanguage = { lang ->
+                                                                    if (lang != initialLanguage) {
+                                                                        AppLanguagePrefs.save(this@MainActivity, lang)
+                                                                        TodayWidgetUpdater.refresh(this@MainActivity)
+                                                                        recreate()
+                                                                    }
+                                                                },
+                                                                weekStart = weekStart,
+                                                                onWeekStart = { lifecycleScope.launch { container.generalPrefs.setWeekStart(it) } },
+                                                                dietEnabled = dietEnabled,
+                                                                onDietEnabled = {
+                                                                    lifecycleScope.launch {
+                                                                        container.generalPrefs.setDietTrackingEnabled(it)
+                                                                        TodayWidgetUpdater.refresh(this@MainActivity)
+                                                                    }
+                                                                },
+                                                                calorieGoal = calorieGoal,
+                                                                onCalorieGoal = {
+                                                                    lifecycleScope.launch {
+                                                                        container.generalPrefs.setDailyCalorieGoal(it)
+                                                                        TodayWidgetUpdater.refresh(this@MainActivity)
+                                                                    }
+                                                                },
+                                                                onThemeMode = { lifecycleScope.launch { repository.setThemeMode(it) } },
+                                                                onAmoledBlack = { lifecycleScope.launch { repository.setAmoledBlack(it) } },
+                                                                accentColors = accentColors,
+                                                                onSelectDynamicAccent = {
+                                                                    lifecycleScope.launch { repository.selectDynamicAccent() }
+                                                                },
+                                                                onSelectAccent = { hex ->
+                                                                    lifecycleScope.launch { repository.selectPaletteAccent(hex) }
+                                                                },
+                                                                onRemoveAccent = { pendingAccentRemoval = it },
+                                                                onGlassLevel = { lifecycleScope.launch { repository.setGlassLevel(it) } },
+                                                                onAmbient = { lifecycleScope.launch { repository.setAmbientBackground(it) } },
+                                                                onResetAppearance = { confirmAppearanceReset = true },
+                                                                onCustomColor = { hex ->
+                                                                    if (tab == Tab.SETTINGS && page == settingsPage) {
+                                                                        editingAccent = hex
+                                                                        accentEditorOpen = true
+                                                                    }
+                                                                },
+                                                                onChartPalette = { lifecycleScope.launch { repository.setChartPalette(it) } },
+                                                                onUiStyle = { targetStyle ->
+                                                                    lifecycleScope.launch { repository.setUiStyle(targetStyle) }
+                                                                    val wantP5Icon = targetStyle == UiStyle.PERSONA_5
+                                                                    if (isP5IconEnabled(this@MainActivity) != wantP5Icon) {
+                                                                        pendingIconSwitchToP5 = wantP5Icon
+                                                                    }
+                                                                },
+                                                                onP5Palette = { lifecycleScope.launch { repository.setP5Palette(it) } },
+                                                                onP5RansomTitle = { lifecycleScope.launch { repository.setP5RansomTitle(it) } },
+                                                                onP5MotionLevel = { lifecycleScope.launch { repository.setP5MotionLevel(it) } },
+                                                                onReduceInAppMotion = { lifecycleScope.launch { repository.setReduceInAppMotion(it) } },
+                                                                isP5IconEnabled = p5IconEnabled,
+                                                                onSelectAppIcon = { wantP5 ->
+                                                                    if (wantP5 != p5IconEnabled) {
+                                                                        pendingIconSwitchToP5 = wantP5
+                                                                    }
+                                                                },
+                                                                typesContent = { onBack ->
+                                                                    CustomTypesScreen(
+                                                                        repository = container.recordRepository,
+                                                                        onBack = onBack,
+                                                                        onRequestAdd = {
+                                                                            if (!hasOverlay()) {
+                                                                                editingType = null
+                                                                                typeIcon = defaultTypeIcon
+                                                                                editingTypeOpen = true
+                                                                            }
+                                                                        },
+                                                                        onRequestEdit = { type ->
+                                                                            if (!hasOverlay()) {
+                                                                                editingType = type
+                                                                                typeIcon = type.iconKey
+                                                                                editingTypeOpen = true
+                                                                            }
+                                                                        },
+                                                                        onRequestRemoval = { pendingTypeRemoval = it },
+                                                                    )
+                                                                },
+                                                                workoutPlansContent = { onBack ->
+                                                                    WorkoutPlansScreen(
+                                                                        repository = container.strengthRepository,
+                                                                        onBack = onBack,
+                                                                        onRequestNewPlan = {
+                                                                            if (!hasOverlay()) workoutPlansOverlay.openNewPlan()
+                                                                        },
+                                                                        onRequestEditPlan = { plan ->
+                                                                            if (!hasOverlay()) workoutPlansOverlay.openEditPlan(plan)
+                                                                        },
+                                                                        onRequestDeletePlan = { plan ->
+                                                                            if (!hasOverlay()) workoutPlansOverlay.requestDeletePlan(plan)
+                                                                        },
+                                                                        onRequestNewExercise = {
+                                                                            if (!hasOverlay()) workoutPlansOverlay.openNewExercise()
+                                                                        },
+                                                                        onRequestEditExercise = { exercise ->
+                                                                            if (!hasOverlay()) workoutPlansOverlay.openEditExercise(exercise)
+                                                                        },
+                                                                        onRequestExerciseHistory = { exercise ->
+                                                                            if (!hasOverlay()) workoutPlansOverlay.openExerciseHistory(exercise)
+                                                                        },
+                                                                    )
+                                                                },
+                                                                onExportBackup = {
+                                                                    backup.pickDocument {
+                                                                        val date = LocalDate.now().format(DateTimeFormatter.BASIC_ISO_DATE)
+                                                                        exportPicker.launch("actiary-$date.zip")
+                                                                    }
+                                                                },
+                                                                onImportBackup = {
+                                                                    backup.pickDocument { importPicker.launch(arrayOf("application/zip", "application/x-zip-compressed")) }
+                                                                },
+                                                                onCleanOrphanPhotos = backup::checkOrphanPhotos,
+                                                                onStorageDetails = { if (!hasOverlay()) storageDetailsOpen = true },
+                                                                storageRefreshKey = storageRefreshKey,
+                                                                onOpenNotices = { if (!hasOverlay()) thirdPartyNoticesOpen = true },
+                                                                checkingUpdate = checkingUpdate,
+                                                                onCheckUpdate = { if (!hasOverlay()) triggerManualUpdateCheck() },
+                                                                onPreviewCheckIn = {
+                                                                    if (!hasOverlay()) {
+                                                                        checkInCelebration = CheckInCelebrationData(
+                                                                            kind = CheckInKind.Daily,
+                                                                            streakDays = 5,
+                                                                            weekDays = 3,
+                                                                            totalDays = 18,
+                                                                            quoteIndex = 0,
+                                                                            workoutSummary = null,
+                                                                        )
+                                                                    }
+                                                                },
+                                                                onPreviewMilestone = {
+                                                                    if (!hasOverlay()) {
+                                                                        checkInCelebration = CheckInCelebrationData(
+                                                                            kind = CheckInKind.StreakMilestone(7),
+                                                                            streakDays = 7,
+                                                                            weekDays = 5,
+                                                                            totalDays = 30,
+                                                                            quoteIndex = 0,
+                                                                            workoutSummary = null,
+                                                                        )
+                                                                    }
+                                                                },
+                                                            )
+                                                        }
+                                                    }
+                                                    if (page == SettingsPage.HOME) {
+                                                        holder.SaveableStateProvider(page.name) { renderPage() }
+                                                    } else {
+                                                        renderPage()
+                                                    }
                                                 }
                                             }
                                         }

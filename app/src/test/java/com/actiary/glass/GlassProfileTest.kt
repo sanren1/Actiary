@@ -49,4 +49,19 @@ class GlassProfileTest {
             assertEquals((0.85 * 255).roundToInt(), p.surfaceColor ushr 24)
         }
     }
+
+    @Test fun overlayProfileAddsSubtleBlurAndPreservesDegraded() {
+        for (t in tokensList) {
+            for (l in GlassLevel.entries) {
+                val base = resolveGlass(l, GlassTintStrength.MEDIUM, t, false)
+                val overlay = overlayGlassProfile(base)
+                assertFalse(overlay.degraded)
+                assertTrue(overlay.blurDp >= 6f)
+                assertTrue(overlay.blurDp > base.blurDp)
+                assertTrue(overlay.refractionAmountDp < base.refractionAmountDp)
+            }
+            val degraded = resolveGlass(GlassLevel.CLEAR, GlassTintStrength.MEDIUM, t, true)
+            assertEquals(degraded, overlayGlassProfile(degraded))
+        }
+    }
 }

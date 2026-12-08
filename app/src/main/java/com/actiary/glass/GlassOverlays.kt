@@ -6,6 +6,7 @@ import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animate
@@ -118,7 +119,7 @@ import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 // Overlays stay in the GlassHost overlay slot so they can sample the content layer.
-private val ScrimColor = Color.Black.copy(alpha = 0.32f)
+private val ScrimColor = Color.Black.copy(alpha = 0.36f)
 private const val SheetBackShift = 0.12f
 private const val SheetBackScale = 0.05f
 
@@ -157,18 +158,18 @@ internal fun OverlayBackHandler(visibility: MutableTransitionState<Boolean>, onD
 }
 
 internal fun overlayFadeIn(reduced: Boolean): EnterTransition =
-    if (reduced) EnterTransition.None else fadeIn(tween(Motion.FADE_IN_MS))
+    if (reduced) EnterTransition.None else fadeIn(tween(150, easing = FastOutSlowInEasing))
 
 internal fun overlayFadeOut(reduced: Boolean): ExitTransition =
-    if (reduced) ExitTransition.None else fadeOut(tween(Motion.FADE_OUT_MS))
+    if (reduced) ExitTransition.None else fadeOut(tween(110, easing = FastOutSlowInEasing))
 
 internal fun overlayEnter(reduced: Boolean): EnterTransition =
     if (reduced) EnterTransition.None else overlayFadeIn(false) +
-        scaleIn(initialScale = Motion.DIALOG_SCALE, animationSpec = Motion.pushSpec(Motion.RELEASE_DAMPING))
+        scaleIn(initialScale = Motion.DIALOG_SCALE, animationSpec = Motion.pushSpec(Motion.RELEASE_DAMPING, 0.24f))
 
 internal fun overlayExit(reduced: Boolean): ExitTransition =
     if (reduced) ExitTransition.None else overlayFadeOut(false) +
-        scaleOut(targetScale = Motion.DIALOG_SCALE, animationSpec = Motion.pushSpec(Motion.RELEASE_DAMPING))
+        scaleOut(targetScale = Motion.DIALOG_SCALE, animationSpec = Motion.pushSpec(Motion.RELEASE_DAMPING, 0.22f))
 
 internal fun glassMenuMaxHeight(anchor: IntRect, safe: IntRect, gap: Int): Int =
     maxOf(
@@ -288,8 +289,11 @@ internal fun GlassAnchoredMenu(state: GlassAnchoredMenuState, visibility: Mutabl
                                 } else false
                             }
                             .modalPane("")
-                            .glass(backdrop, menuShape, profile, tokens.dark, flat = true)
-                            .background(tokens.neutrals.surface.asColor().copy(alpha = 0.62f), menuShape)
+                            .glass(backdrop, menuShape, overlayGlassProfile(profile), tokens.dark, flat = true)
+                            .background(
+                                tokens.neutrals.surface.asColor().copy(alpha = if (tokens.dark) 0.64f else 0.68f),
+                                menuShape,
+                            )
                             .consumeTaps()
                             .verticalScroll(rememberScrollState())
                             .padding(vertical = 6.dp),
@@ -389,8 +393,11 @@ fun GlassOverlayPanel(
                     .padding(32.dp).widthIn(max = 360.dp)
                     .animateEnterExit(overlayEnter(reduced), overlayExit(reduced))
                     .modalPane(title)
-                    .glassSurface(shape, GlassSampling.Content)
-                    .background(t.neutrals.surface.asColor().copy(alpha = 0.72f), shape)
+                    .glassSurface(shape, GlassSampling.Content, profile = overlayGlassProfile(LocalGlassProfile.current))
+                    .background(
+                        t.neutrals.surface.asColor().copy(alpha = if (t.dark) 0.68f else 0.72f),
+                        shape,
+                    )
                     .consumeTaps()
                     .padding(contentPadding),
                 content = content,
@@ -425,7 +432,7 @@ fun GlassSheet(
         }
         val target = if (visible) 1f else 0f
         if (reduced) openProgress.snapTo(target)
-        else openProgress.animateTo(target, Motion.pushSpec())
+        else openProgress.animateTo(target, Motion.pushSpec(damping = 0.94f, response = 0.24f))
         if (!visible && !exitNotified) {
             exitNotified = true
             exited()
@@ -506,8 +513,11 @@ fun GlassSheet(
                         }
                     }
                     .modalPane(title)
-                    .glassSurface(shape, GlassSampling.Content)
-                    .background(t.neutrals.surface.asColor().copy(alpha = 0.72f), shape)
+                    .glassSurface(shape, GlassSampling.Content, profile = overlayGlassProfile(LocalGlassProfile.current))
+                    .background(
+                        t.neutrals.surface.asColor().copy(alpha = if (t.dark) 0.68f else 0.72f),
+                        shape,
+                    )
                     .consumeTaps(),
             ) {
                 Box(

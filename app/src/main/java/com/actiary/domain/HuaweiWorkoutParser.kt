@@ -47,11 +47,29 @@ private val workoutTypes = mapOf(
     "徒步" to "hiking",
     "登山" to "hiking",
     "户外步行" to "hiking",
+    "室内步行" to "hiking",
     "健走" to "hiking",
+    "羽毛球" to "ball",
+    "篮球" to "ball",
+    "足球" to "ball",
+    "网球" to "ball",
+    "乒乓球" to "ball",
     "自由训练" to "freeform",
     "力量训练" to "freeform",
+    "核心训练" to "freeform",
+    "功能训练" to "freeform",
 )
-private val workoutDate = Regex("""^([0-9]{4})(?:年|[/.-])([0-9]{1,2})(?:月|[/.-])([0-9]{1,2})日?""")
+private val spacedWorkoutDate = Regex(
+    """(?<!\d)(20[0-9]{2})\s*(?:年|[/.\-])\s*([0-9]{1,2})\s*(?:月|[/.\-])\s*([0-9]{1,2})(?:日|(?=\s|$|[^0-9:]))""",
+)
+private val compactWorkoutDateWithTime = Regex(
+    """(?<!\d)(20[0-9]{2})(?:年|[/.\-])([0-9]{1,2})(?:月|[/.\-])([0-9]{1,2})(?=[0-2][0-9]:[0-5][0-9])""",
+)
+private val compactWorkoutDateWithShortTime = Regex(
+    """(?<!\d)(20[0-9]{2})(?:年|[/.\-])([0-9]{1,2})(?:月|[/.\-])([0-9]{1,2})(?=[0-9]:[0-5][0-9])""",
+)
+private val dateBarConfusion = Regex("""(?<=\d)[|lI\\](?=\d)""")
+private val dateZeroConfusion = Regex("""(?<=[0-9/.\-:])[Oo]|[Oo](?=[0-9/.\-:])""")
 private val elapsedTime = Regex("""([0-9]{1,4}):([0-5][0-9]):([0-5][0-9])""")
 private val totalCalories = Regex("""([0-9]+)-?(?:千卡|干卡|kcal)?""", RegexOption.IGNORE_CASE)
 private val calorieUnits = setOf("千卡", "干卡", "kcal")
@@ -62,17 +80,25 @@ private val groupedCount = Regex("""(?:[0-9]+|[0-9]{1,3}(?:[,，][0-9]{3})+)""")
 private val metricMetres = Regex("""([0-9]+)(?:\.([0-9]{1,2}))?""")
 
 internal fun parseHuaweiWorkout(lines: List<RecognizedLine>): ParsedWorkout? {
-    val ordered = lines.map { it.copy(text = it.text.filterNot(Char::isWhitespace)) }.sortedBy { it.top }
-    val dateLine = ordered.firstOrNull { workoutDate.containsMatchIn(it.text) }
-    val date = dateLine?.text?.let(::parseDate)
+    val rawOrdered = lines.sortedBy { it.top }
+    val ordered = rawOrdered.map { it.copy(text = it.text.filterNot(Char::isWhitespace)) }
+    val dateMatch = rawOrdered.indices.firstNotNullOfOrNull { index ->
+        parseDate(rawOrdered[index].text)?.let { index to it }
+    }
+    val dateLine = dateMatch?.first?.let { ordered[it] }
+    val date = dateMatch?.second
+    val firstMetric = ordered.firstOrNull { it.text in metricLabels }
+    val headerLimitBottom = dateLine?.bottom ?: firstMetric?.top
     val title = ordered.firstNotNullOfOrNull { line ->
-        if (dateLine != null && line.bottom > dateLine.top) null
+        if (headerLimitBottom != null && line.top > headerLimitBottom) null
         else workoutTypes.entries.firstOrNull { line.text.endsWith(it.key) }?.let { line to it.value }
+    } ?: ordered.firstNotNullOfOrNull { line ->
+        if (headerLimitBottom != null && line.top > headerLimitBottom) null
+        else workoutTypes.entries.firstOrNull { line.text.contains(it.key) }?.let { line to it.value }
     }
     val typeKey = title?.second
     val durationSeconds = ordered.metricValue(DURATION_LABEL)?.let(::parseDurationSeconds)
     val duration = durationSeconds?.let { parseMinutes(roundedWorkoutMinutes(it).toString()) }
-    val firstMetric = ordered.firstOrNull { it.text in metricLabels }
     val calories = ordered.metricValue(CALORIES_LABEL)?.let(::parseCalorieValue)
         ?: ordered.headlineCalories(dateLine ?: title?.first, firstMetric)
         ?: ordered.metricValue(ACTIVE_CALORIES_LABEL)?.let(::parseCalorieValue)
@@ -100,13 +126,54 @@ internal fun parseHuaweiWorkout(lines: List<RecognizedLine>): ParsedWorkout? {
     return ParsedWorkout(date, typeKey, duration, distance, calories, heartRate, metrics.takeUnless { it == WorkoutMetrics() })
 }
 
-private fun parseDate(text: String): LocalDate? {
-    val (year, month, day) = workoutDate.find(text)?.destructured ?: return null
-    return try {
-        LocalDate.of(year.toInt(), month.toInt(), day.toInt())
-    } catch (_: DateTimeException) {
-        null
+internal fun mergeParsedWorkouts(primary: ParsedWorkout?, header: ParsedWorkout?): ParsedWorkout? {
+    if (primary == null) return header
+    if (header == null) return primary
+    return primary.copy(
+        date = primary.date ?: header.date,
+        typeKey = primary.typeKey ?: header.typeKey,
+        durationMinutes = primary.durationMinutes ?: header.durationMinutes,
+        distanceMeters = primary.distanceMeters ?: header.distanceMeters,
+        calories = primary.calories ?: header.calories,
+        avgHeartRate = primary.avgHeartRate ?: header.avgHeartRate,
+        metrics = primary.metrics ?: header.metrics,
+    )
+}
+
+private fun normalizeDateText(raw: String): String {
+    val sb = StringBuilder(raw.length)
+    for (ch in raw) {
+        sb.append(
+            when (ch) {
+                in '０'..'９' -> ('0'.code + (ch.code - '０'.code)).toChar()
+                '／' -> '/'
+                '－', '—', '–' -> '-'
+                '．' -> '.'
+                '：' -> ':'
+                else -> ch
+            },
+        )
     }
+    return sb.toString()
+        .replace(dateBarConfusion, "/")
+        .replace(dateZeroConfusion, "0")
+}
+
+private fun parseDate(text: String): LocalDate? {
+    val normalized = normalizeDateText(text)
+    val matchers = listOf(spacedWorkoutDate, compactWorkoutDateWithTime, compactWorkoutDateWithShortTime)
+    for (regex in matchers) {
+        val parsed = regex.findAll(normalized).firstNotNullOfOrNull { match ->
+            val (year, month, day) = match.destructured
+            try {
+                LocalDate.of(year.toInt(), month.toInt(), day.toInt())
+            } catch (_: DateTimeException) {
+                null
+            }
+        }
+        if (parsed != null) return parsed
+    }
+    return null
 }
 
 private fun parseCalorieValue(text: String): Int? =
