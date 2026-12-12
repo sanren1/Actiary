@@ -873,7 +873,7 @@ internal fun RecordSheet(
         visible = pickerOpen,
         exercises = activeExercises,
         initialMuscleFilter = pickerMuscleFilter,
-        onCreateCustomExercise = { name, region, primaryMask, secondaryMask, defaultSets, defaultReps, isTimed ->
+        onCreateCustomExercise = { name, region, primaryMask, secondaryMask, defaultSets, defaultReps, isTimed, tracksWeight ->
             strengthRepository.addCustomExercise(
                 name = name,
                 region = region,
@@ -882,6 +882,7 @@ internal fun RecordSheet(
                 defaultSets = defaultSets,
                 defaultReps = defaultReps,
                 isTimed = isTimed,
+                tracksWeight = tracksWeight,
             )
         },
         onConfirm = { chosen ->

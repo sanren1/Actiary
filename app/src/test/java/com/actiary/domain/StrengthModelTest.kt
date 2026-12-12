@@ -207,4 +207,17 @@ class StrengthModelTest {
             assertTrue(MuscleGroup.SIDE_DELTS in secondary(key))
         }
     }
+
+    @Test
+    fun catalog_tracksWeightDefaultsSeparateWeightedAndBodyweight() {
+        val byKey = BuiltinStrengthCatalog.exercises.associateBy { it.builtinKey }
+        for (key in listOf("barbell_bench_press", "dumbbell_fly", "lat_pulldown", "cable_crunch", "barbell_back_squat")) {
+            assertTrue("Expected $key to track weight", byKey.getValue(key).tracksWeight)
+            assertFalse(key in BuiltinStrengthCatalog.bodyweightExerciseKeys)
+        }
+        for (key in listOf("push_up", "pull_up", "plank", "crunch", "bodyweight_squat", "wall_sit", "dead_hang")) {
+            assertFalse("Expected $key to be bodyweight by default", byKey.getValue(key).tracksWeight)
+            assertTrue(key in BuiltinStrengthCatalog.bodyweightExerciseKeys)
+        }
+    }
 }

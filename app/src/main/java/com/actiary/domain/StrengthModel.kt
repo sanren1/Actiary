@@ -160,6 +160,7 @@ data class BuiltinExerciseSeed(
     val defaultSets: Int = 4,
     val defaultReps: Int = 10,
     val isTimed: Boolean = false,
+    val tracksWeight: Boolean = true,
 )
 
 data class BuiltinPlanItemSeed(
@@ -269,6 +270,7 @@ object BuiltinStrengthCatalog {
             primaryMuscleMask = muscleMaskOf(MuscleGroup.MID_CHEST),
             secondaryMuscleMask = muscleMaskOf(MuscleGroup.UPPER_CHEST, MuscleGroup.LOWER_CHEST, MuscleGroup.FRONT_DELTS, MuscleGroup.TRICEPS),
             defaultReps = 15,
+            tracksWeight = false,
         ),
         BuiltinExerciseSeed(
             builtinKey = "chest_dip",
@@ -277,6 +279,7 @@ object BuiltinStrengthCatalog {
             region = BodyRegion.CHEST,
             primaryMuscleMask = muscleMaskOf(MuscleGroup.LOWER_CHEST, MuscleGroup.TRICEPS),
             secondaryMuscleMask = muscleMaskOf(MuscleGroup.MID_CHEST, MuscleGroup.FRONT_DELTS),
+            tracksWeight = false,
         ),
         BuiltinExerciseSeed(
             builtinKey = "wide_push_up",
@@ -287,6 +290,7 @@ object BuiltinStrengthCatalog {
             secondaryMuscleMask = muscleMaskOf(MuscleGroup.UPPER_CHEST, MuscleGroup.LOWER_CHEST, MuscleGroup.FRONT_DELTS, MuscleGroup.TRICEPS),
             defaultSets = 3,
             defaultReps = 10,
+            tracksWeight = false,
         ),
         BuiltinExerciseSeed(
             builtinKey = "incline_push_up",
@@ -297,6 +301,7 @@ object BuiltinStrengthCatalog {
             secondaryMuscleMask = muscleMaskOf(MuscleGroup.MID_CHEST, MuscleGroup.FRONT_DELTS, MuscleGroup.TRICEPS),
             defaultSets = 3,
             defaultReps = 12,
+            tracksWeight = false,
         ),
         BuiltinExerciseSeed(
             builtinKey = "decline_push_up",
@@ -307,6 +312,7 @@ object BuiltinStrengthCatalog {
             secondaryMuscleMask = muscleMaskOf(MuscleGroup.MID_CHEST, MuscleGroup.FRONT_DELTS, MuscleGroup.TRICEPS),
             defaultSets = 3,
             defaultReps = 10,
+            tracksWeight = false,
         ),
         BuiltinExerciseSeed(
             builtinKey = "knee_push_up",
@@ -317,6 +323,7 @@ object BuiltinStrengthCatalog {
             secondaryMuscleMask = muscleMaskOf(MuscleGroup.UPPER_CHEST, MuscleGroup.LOWER_CHEST, MuscleGroup.FRONT_DELTS, MuscleGroup.TRICEPS),
             defaultSets = 3,
             defaultReps = 12,
+            tracksWeight = false,
         ),
         BuiltinExerciseSeed(
             builtinKey = "archer_push_up",
@@ -327,6 +334,7 @@ object BuiltinStrengthCatalog {
             secondaryMuscleMask = muscleMaskOf(MuscleGroup.UPPER_CHEST, MuscleGroup.LOWER_CHEST, MuscleGroup.FRONT_DELTS, MuscleGroup.TRICEPS),
             defaultSets = 3,
             defaultReps = 8,
+            tracksWeight = false,
         ),
         BuiltinExerciseSeed(
             builtinKey = "clap_push_up",
@@ -337,6 +345,7 @@ object BuiltinStrengthCatalog {
             secondaryMuscleMask = muscleMaskOf(MuscleGroup.UPPER_CHEST, MuscleGroup.LOWER_CHEST, MuscleGroup.FRONT_DELTS, MuscleGroup.TRICEPS),
             defaultSets = 3,
             defaultReps = 8,
+            tracksWeight = false,
         ),
 
         // Back (21)
@@ -348,6 +357,7 @@ object BuiltinStrengthCatalog {
             primaryMuscleMask = muscleMaskOf(MuscleGroup.LATS),
             secondaryMuscleMask = muscleMaskOf(MuscleGroup.MID_BACK, MuscleGroup.BICEPS, MuscleGroup.UPPER_TRAPS),
             defaultReps = 8,
+            tracksWeight = false,
         ),
         BuiltinExerciseSeed(
             builtinKey = "chin_up",
@@ -357,6 +367,7 @@ object BuiltinStrengthCatalog {
             primaryMuscleMask = muscleMaskOf(MuscleGroup.LATS, MuscleGroup.BICEPS),
             secondaryMuscleMask = muscleMaskOf(MuscleGroup.MID_BACK, MuscleGroup.UPPER_TRAPS),
             defaultReps = 8,
+            tracksWeight = false,
         ),
         BuiltinExerciseSeed(
             builtinKey = "lat_pulldown",
@@ -458,6 +469,7 @@ object BuiltinStrengthCatalog {
             primaryMuscleMask = muscleMaskOf(MuscleGroup.LOWER_BACK),
             secondaryMuscleMask = muscleMaskOf(MuscleGroup.GLUTES, MuscleGroup.HAMSTRINGS),
             defaultReps = 12,
+            tracksWeight = false,
         ),
         BuiltinExerciseSeed(
             builtinKey = "barbell_deadlift",
@@ -477,6 +489,7 @@ object BuiltinStrengthCatalog {
             secondaryMuscleMask = muscleMaskOf(MuscleGroup.BICEPS, MuscleGroup.FOREARMS),
             defaultSets = 4,
             defaultReps = 12,
+            tracksWeight = false,
         ),
         BuiltinExerciseSeed(
             builtinKey = "prone_towel_lat_pulldown",
@@ -487,6 +500,7 @@ object BuiltinStrengthCatalog {
             secondaryMuscleMask = muscleMaskOf(MuscleGroup.MID_BACK, MuscleGroup.REAR_DELTS),
             defaultSets = 4,
             defaultReps = 12,
+            tracksWeight = false,
         ),
         BuiltinExerciseSeed(
             builtinKey = "prone_ytw_raise",
@@ -497,6 +511,7 @@ object BuiltinStrengthCatalog {
             secondaryMuscleMask = muscleMaskOf(MuscleGroup.REAR_DELTS, MuscleGroup.LOWER_BACK, MuscleGroup.UPPER_TRAPS),
             defaultSets = 3,
             defaultReps = 10,
+            tracksWeight = false,
         ),
         BuiltinExerciseSeed(
             builtinKey = "inverted_row",
@@ -507,6 +522,7 @@ object BuiltinStrengthCatalog {
             secondaryMuscleMask = muscleMaskOf(MuscleGroup.BICEPS, MuscleGroup.REAR_DELTS),
             defaultSets = 4,
             defaultReps = 10,
+            tracksWeight = false,
         ),
         BuiltinExerciseSeed(
             builtinKey = "superman_extension",
@@ -517,6 +533,7 @@ object BuiltinStrengthCatalog {
             secondaryMuscleMask = muscleMaskOf(MuscleGroup.GLUTES, MuscleGroup.HAMSTRINGS),
             defaultSets = 3,
             defaultReps = 12,
+            tracksWeight = false,
         ),
         BuiltinExerciseSeed(
             builtinKey = "scapular_pull_up",
@@ -527,6 +544,7 @@ object BuiltinStrengthCatalog {
             secondaryMuscleMask = muscleMaskOf(MuscleGroup.FOREARMS),
             defaultSets = 3,
             defaultReps = 12,
+            tracksWeight = false,
         ),
 
         // Shoulders (16)
@@ -642,6 +660,7 @@ object BuiltinStrengthCatalog {
             secondaryMuscleMask = muscleMaskOf(MuscleGroup.SIDE_DELTS, MuscleGroup.TRICEPS),
             defaultSets = 3,
             defaultReps = 8,
+            tracksWeight = false,
         ),
         BuiltinExerciseSeed(
             builtinKey = "wall_handstand_push_up",
@@ -652,6 +671,7 @@ object BuiltinStrengthCatalog {
             secondaryMuscleMask = muscleMaskOf(MuscleGroup.SIDE_DELTS, MuscleGroup.TRICEPS),
             defaultSets = 3,
             defaultReps = 6,
+            tracksWeight = false,
         ),
         BuiltinExerciseSeed(
             builtinKey = "wall_angel",
@@ -662,6 +682,7 @@ object BuiltinStrengthCatalog {
             secondaryMuscleMask = 0,
             defaultSets = 3,
             defaultReps = 12,
+            tracksWeight = false,
         ),
         BuiltinExerciseSeed(
             builtinKey = "prone_reverse_fly",
@@ -672,6 +693,7 @@ object BuiltinStrengthCatalog {
             secondaryMuscleMask = muscleMaskOf(MuscleGroup.UPPER_TRAPS),
             defaultSets = 3,
             defaultReps = 15,
+            tracksWeight = false,
         ),
 
         // Arms (20)
@@ -792,6 +814,7 @@ object BuiltinStrengthCatalog {
             primaryMuscleMask = muscleMaskOf(MuscleGroup.TRICEPS),
             secondaryMuscleMask = muscleMaskOf(MuscleGroup.FRONT_DELTS),
             defaultReps = 12,
+            tracksWeight = false,
         ),
         BuiltinExerciseSeed(
             builtinKey = "barbell_wrist_curl",
@@ -820,6 +843,7 @@ object BuiltinStrengthCatalog {
             secondaryMuscleMask = muscleMaskOf(MuscleGroup.MID_CHEST, MuscleGroup.FRONT_DELTS),
             defaultSets = 3,
             defaultReps = 8,
+            tracksWeight = false,
         ),
         BuiltinExerciseSeed(
             builtinKey = "towel_self_resistance_curl",
@@ -830,6 +854,7 @@ object BuiltinStrengthCatalog {
             secondaryMuscleMask = muscleMaskOf(MuscleGroup.FOREARMS),
             defaultSets = 3,
             defaultReps = 12,
+            tracksWeight = false,
         ),
         BuiltinExerciseSeed(
             builtinKey = "bodyweight_triceps_extension",
@@ -840,6 +865,7 @@ object BuiltinStrengthCatalog {
             secondaryMuscleMask = muscleMaskOf(MuscleGroup.UPPER_ABS),
             defaultSets = 3,
             defaultReps = 12,
+            tracksWeight = false,
         ),
         BuiltinExerciseSeed(
             builtinKey = "dead_hang",
@@ -851,6 +877,7 @@ object BuiltinStrengthCatalog {
             defaultSets = 3,
             defaultReps = 30,
             isTimed = true,
+            tracksWeight = false,
         ),
 
         // Legs (26)
@@ -1010,6 +1037,7 @@ object BuiltinStrengthCatalog {
             secondaryMuscleMask = muscleMaskOf(MuscleGroup.HAMSTRINGS),
             defaultSets = 4,
             defaultReps = 15,
+            tracksWeight = false,
         ),
         BuiltinExerciseSeed(
             builtinKey = "pause_bodyweight_squat",
@@ -1020,6 +1048,7 @@ object BuiltinStrengthCatalog {
             secondaryMuscleMask = muscleMaskOf(MuscleGroup.HAMSTRINGS),
             defaultSets = 4,
             defaultReps = 15,
+            tracksWeight = false,
         ),
         BuiltinExerciseSeed(
             builtinKey = "alternating_reverse_lunge",
@@ -1030,6 +1059,7 @@ object BuiltinStrengthCatalog {
             secondaryMuscleMask = muscleMaskOf(MuscleGroup.HAMSTRINGS),
             defaultSets = 3,
             defaultReps = 12,
+            tracksWeight = false,
         ),
         BuiltinExerciseSeed(
             builtinKey = "single_leg_glute_bridge",
@@ -1040,6 +1070,7 @@ object BuiltinStrengthCatalog {
             secondaryMuscleMask = muscleMaskOf(MuscleGroup.HAMSTRINGS, MuscleGroup.LOWER_BACK),
             defaultSets = 3,
             defaultReps = 12,
+            tracksWeight = false,
         ),
         BuiltinExerciseSeed(
             builtinKey = "single_leg_calf_raise",
@@ -1050,6 +1081,7 @@ object BuiltinStrengthCatalog {
             secondaryMuscleMask = 0,
             defaultSets = 3,
             defaultReps = 15,
+            tracksWeight = false,
         ),
         BuiltinExerciseSeed(
             builtinKey = "glute_bridge",
@@ -1060,6 +1092,7 @@ object BuiltinStrengthCatalog {
             secondaryMuscleMask = muscleMaskOf(MuscleGroup.HAMSTRINGS, MuscleGroup.LOWER_BACK),
             defaultSets = 3,
             defaultReps = 15,
+            tracksWeight = false,
         ),
         BuiltinExerciseSeed(
             builtinKey = "jump_squat",
@@ -1070,6 +1103,7 @@ object BuiltinStrengthCatalog {
             secondaryMuscleMask = muscleMaskOf(MuscleGroup.CALVES),
             defaultSets = 3,
             defaultReps = 12,
+            tracksWeight = false,
         ),
         BuiltinExerciseSeed(
             builtinKey = "wall_sit",
@@ -1081,6 +1115,7 @@ object BuiltinStrengthCatalog {
             defaultSets = 3,
             defaultReps = 45,
             isTimed = true,
+            tracksWeight = false,
         ),
         BuiltinExerciseSeed(
             builtinKey = "side_lunge",
@@ -1091,6 +1126,7 @@ object BuiltinStrengthCatalog {
             secondaryMuscleMask = muscleMaskOf(MuscleGroup.HAMSTRINGS),
             defaultSets = 3,
             defaultReps = 12,
+            tracksWeight = false,
         ),
 
         // Abs (17)
@@ -1103,6 +1139,7 @@ object BuiltinStrengthCatalog {
             secondaryMuscleMask = 0,
             defaultSets = 3,
             defaultReps = 15,
+            tracksWeight = false,
         ),
         BuiltinExerciseSeed(
             builtinKey = "cable_crunch",
@@ -1122,6 +1159,7 @@ object BuiltinStrengthCatalog {
             secondaryMuscleMask = muscleMaskOf(MuscleGroup.UPPER_ABS, MuscleGroup.FOREARMS),
             defaultSets = 3,
             defaultReps = 12,
+            tracksWeight = false,
         ),
         BuiltinExerciseSeed(
             builtinKey = "captains_chair_leg_raise",
@@ -1132,6 +1170,7 @@ object BuiltinStrengthCatalog {
             secondaryMuscleMask = muscleMaskOf(MuscleGroup.UPPER_ABS),
             defaultSets = 3,
             defaultReps = 12,
+            tracksWeight = false,
         ),
         BuiltinExerciseSeed(
             builtinKey = "decline_sit_up",
@@ -1142,6 +1181,7 @@ object BuiltinStrengthCatalog {
             secondaryMuscleMask = 0,
             defaultSets = 3,
             defaultReps = 15,
+            tracksWeight = false,
         ),
         BuiltinExerciseSeed(
             builtinKey = "russian_twist",
@@ -1152,6 +1192,7 @@ object BuiltinStrengthCatalog {
             secondaryMuscleMask = muscleMaskOf(MuscleGroup.UPPER_ABS),
             defaultSets = 3,
             defaultReps = 20,
+            tracksWeight = false,
         ),
         BuiltinExerciseSeed(
             builtinKey = "ab_wheel_rollout",
@@ -1162,6 +1203,7 @@ object BuiltinStrengthCatalog {
             secondaryMuscleMask = muscleMaskOf(MuscleGroup.LOWER_BACK),
             defaultSets = 3,
             defaultReps = 10,
+            tracksWeight = false,
         ),
         BuiltinExerciseSeed(
             builtinKey = "plank",
@@ -1173,6 +1215,7 @@ object BuiltinStrengthCatalog {
             defaultSets = 3,
             defaultReps = 1,
             isTimed = true,
+            tracksWeight = false,
         ),
         BuiltinExerciseSeed(
             builtinKey = "dead_bug",
@@ -1183,6 +1226,7 @@ object BuiltinStrengthCatalog {
             secondaryMuscleMask = muscleMaskOf(MuscleGroup.LOWER_BACK),
             defaultSets = 2,
             defaultReps = 16,
+            tracksWeight = false,
         ),
         BuiltinExerciseSeed(
             builtinKey = "bird_dog",
@@ -1193,6 +1237,7 @@ object BuiltinStrengthCatalog {
             secondaryMuscleMask = muscleMaskOf(MuscleGroup.GLUTES),
             defaultSets = 3,
             defaultReps = 12,
+            tracksWeight = false,
         ),
         BuiltinExerciseSeed(
             builtinKey = "side_plank",
@@ -1204,6 +1249,7 @@ object BuiltinStrengthCatalog {
             defaultSets = 3,
             defaultReps = 30,
             isTimed = true,
+            tracksWeight = false,
         ),
         BuiltinExerciseSeed(
             builtinKey = "mountain_climber",
@@ -1214,6 +1260,7 @@ object BuiltinStrengthCatalog {
             secondaryMuscleMask = muscleMaskOf(MuscleGroup.QUADS, MuscleGroup.FRONT_DELTS),
             defaultSets = 3,
             defaultReps = 20,
+            tracksWeight = false,
         ),
         BuiltinExerciseSeed(
             builtinKey = "bicycle_crunch",
@@ -1224,6 +1271,7 @@ object BuiltinStrengthCatalog {
             secondaryMuscleMask = 0,
             defaultSets = 3,
             defaultReps = 20,
+            tracksWeight = false,
         ),
         BuiltinExerciseSeed(
             builtinKey = "lying_leg_raise",
@@ -1234,6 +1282,7 @@ object BuiltinStrengthCatalog {
             secondaryMuscleMask = muscleMaskOf(MuscleGroup.UPPER_ABS),
             defaultSets = 3,
             defaultReps = 15,
+            tracksWeight = false,
         ),
         BuiltinExerciseSeed(
             builtinKey = "v_up",
@@ -1244,6 +1293,7 @@ object BuiltinStrengthCatalog {
             secondaryMuscleMask = 0,
             defaultSets = 3,
             defaultReps = 12,
+            tracksWeight = false,
         ),
         BuiltinExerciseSeed(
             builtinKey = "hollow_body_hold",
@@ -1255,6 +1305,7 @@ object BuiltinStrengthCatalog {
             defaultSets = 3,
             defaultReps = 30,
             isTimed = true,
+            tracksWeight = false,
         ),
         BuiltinExerciseSeed(
             builtinKey = "burpee",
@@ -1265,8 +1316,12 @@ object BuiltinStrengthCatalog {
             secondaryMuscleMask = muscleMaskOf(MuscleGroup.MID_CHEST, MuscleGroup.FRONT_DELTS),
             defaultSets = 3,
             defaultReps = 10,
+            tracksWeight = false,
         ),
     )
+
+    val bodyweightExerciseKeys: Set<String> =
+        exercises.filterNot { it.tracksWeight }.mapTo(LinkedHashSet()) { it.builtinKey }
 
     val plans: List<BuiltinPlanSeed> = listOf(
         BuiltinPlanSeed(

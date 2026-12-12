@@ -390,8 +390,15 @@
     <string name="strength_custom_exercise_edit">编辑动作</string>
     <string name="strength_custom_exercise_name">动作名称</string>
     <string name="strength_custom_exercise_region">所属部位</string>
-    <string name="strength_custom_exercise_primary">主要肌群（1–2 块）</string>
+    <string name="strength_custom_exercise_primary">主要肌群</string>
     <string name="strength_custom_exercise_secondary">辅助肌群（可选）</string>
+    <string name="strength_exercise_tracks_weight">记录重量</string>
+    <string name="strength_exercise_default_spec">默认组次</string>
+    <string name="strength_exercise_weight_enabled">已开启</string>
+    <string name="strength_exercise_weight_disabled">已关闭</string>
+    <string name="strength_exercise_reset_default">恢复默认</string>
+    <string name="strength_exercise_primary_label">主要肌群</string>
+    <string name="strength_exercise_secondary_label">辅助肌群</string>
     <string name="strength_exercise_hide">隐藏</string>
     <string name="strength_exercise_restore">恢复</string>
     <string name="strength_exercise_hidden_section">已隐藏动作</string>

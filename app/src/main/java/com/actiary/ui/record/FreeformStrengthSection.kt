@@ -529,6 +529,7 @@ private fun StrengthItemRow(
     val p5Stroke = if (t.dark) p5.strokeLight.asColor() else p5.strokeDark.asColor()
     val haptics = LocalHapticFeedback.current
     val isTimed = exercise?.isTimed == true
+    val tracksWeight = exercise?.tracksWeight != false
     val name = exercise?.let { exerciseDisplayName(it, isChinese) }.orEmpty()
     val primaryMuscles = exercise?.let { ex ->
         musclesFromMask(ex.primaryMuscleMask).map { stringResource(it.labelRes()) }.joinToString(" · ")
@@ -551,7 +552,7 @@ private fun StrengthItemRow(
 
     val setsValid = parseStrengthSets(setsText) != null
     val repsValid = parseStrengthReps(repsText) != null
-    val weightValid = weightText.isEmpty() || parseWeightKg(weightText) != null
+    val weightValid = !tracksWeight || weightText.isEmpty() || parseWeightKg(weightText) != null
 
     LaunchedEffect(setsValid, repsValid, weightValid) {
         onValidityChange(setsValid && repsValid && weightValid)
@@ -633,7 +634,7 @@ private fun StrengthItemRow(
                                 haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 val nextSets = lastPerf.sets.coerceIn(1, 99)
                                 val nextReps = lastPerf.reps.coerceIn(1, 999)
-                                val nextWeight = lastPerf.weightKg
+                                val nextWeight = if (tracksWeight) lastPerf.weightKg else null
                                 setsText = nextSets.toString()
                                 repsText = nextReps.toString()
                                 weightText = nextWeight?.let(::formatWeightKg).orEmpty()
@@ -732,28 +733,30 @@ private fun StrengthItemRow(
             )
         }
 
-        val weightUnit = stringResource(R.string.strength_weight_unit)
-        CompactStrengthField(
-            value = weightText,
-            suffix = if (weightText.isEmpty()) "" else weightUnit,
-            placeholder = stringResource(R.string.strength_weight_optional),
-            keyboardType = KeyboardType.Decimal,
-            enabled = enabled,
-            invalid = !weightValid,
-            onValueChange = { raw ->
-                val next = sanitizeStrengthWeight(raw)
-                weightText = next
-                if (next.isEmpty()) {
-                    onUpdate(item.copy(weightKg = null))
-                } else {
-                    parseWeightKg(next)?.let { parsed ->
-                        onUpdate(item.copy(weightKg = parsed))
+        if (tracksWeight) {
+            val weightUnit = stringResource(R.string.strength_weight_unit)
+            CompactStrengthField(
+                value = weightText,
+                suffix = if (weightText.isEmpty()) "" else weightUnit,
+                placeholder = stringResource(R.string.strength_weight_optional),
+                keyboardType = KeyboardType.Decimal,
+                enabled = enabled,
+                invalid = !weightValid,
+                onValueChange = { raw ->
+                    val next = sanitizeStrengthWeight(raw)
+                    weightText = next
+                    if (next.isEmpty()) {
+                        onUpdate(item.copy(weightKg = null))
+                    } else {
+                        parseWeightKg(next)?.let { parsed ->
+                            onUpdate(item.copy(weightKg = parsed))
+                        }
                     }
-                }
-            },
-            modifier = Modifier.fillMaxWidth(),
-            contentDescription = weightUnit,
-        )
+                },
+                modifier = Modifier.fillMaxWidth(),
+                contentDescription = weightUnit,
+            )
+        }
     }
 }
 

@@ -333,4 +333,44 @@ class StrengthMigrationTest {
         // unknown builtin key is expanded like a custom row
         assertEquals(((1 shl 0) or (1 shl 14) or (1 shl 15)) to 0, updates[4L])
     }
+
+    @Test
+    fun schema12JsonAndMigration11To12AddTracksWeightColumnAndFlagBodyweightExercises() {
+        val schema = loadSchema(12).getJSONObject("database")
+        assertEquals(12, schema.getInt("version"))
+
+        val entitiesArray = schema.getJSONArray("entities")
+        var strengthExerciseEntity: JSONObject? = null
+        for (i in 0 until entitiesArray.length()) {
+            val entity = entitiesArray.getJSONObject(i)
+            if (entity.getString("tableName") == "strength_exercise") {
+                strengthExerciseEntity = entity
+                break
+            }
+        }
+        val fields = requireNotNull(strengthExerciseEntity).getJSONArray("fields")
+        var tracksWeightField: JSONObject? = null
+        for (i in 0 until fields.length()) {
+            val f = fields.getJSONObject(i)
+            if (f.getString("columnName") == "tracksWeight") {
+                tracksWeightField = f
+                break
+            }
+        }
+        requireNotNull(tracksWeightField) { "strength_exercise in 12.json must contain tracksWeight" }
+        assertEquals("INTEGER", tracksWeightField.getString("affinity"))
+        assertTrue(tracksWeightField.getBoolean("notNull"))
+
+        val (db, statements) = recordingDb()
+        ActiaryDatabase.MIGRATION_11_12.migrate(db)
+        val ddls = statements.map { normalizeSql(it.sql) }
+        assertEquals(2, ddls.size)
+        assertEquals("ALTER TABLE strength_exercise ADD COLUMN tracksWeight INTEGER NOT NULL DEFAULT 1", ddls[0])
+        assertTrue(ddls[1].startsWith("UPDATE strength_exercise SET tracksWeight = 0 WHERE builtinKey IN ("))
+        assertTrue(ddls[1].contains("'push_up'"))
+        assertTrue(ddls[1].contains("'pull_up'"))
+        assertTrue(ddls[1].contains("'plank'"))
+        assertFalse(ddls[1].contains("'barbell_bench_press'"))
+        assertFalse(ddls[1].contains("'cable_crunch'"))
+    }
 }

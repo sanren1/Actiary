@@ -71,6 +71,7 @@ import com.actiary.domain.musclesFromMask
 import com.actiary.glass.GlassIconButton
 import com.actiary.glass.GlassOverlayPanel
 import com.actiary.glass.GlassSheet
+import com.actiary.glass.GlassToggle
 import com.actiary.glass.overlayPresent
 import com.actiary.glass.rememberOverlayVisibility
 import com.actiary.p5.P5ShapeVariant
@@ -98,6 +99,7 @@ fun ExercisePickerSheet(
         defaultSets: Int,
         defaultReps: Int,
         isTimed: Boolean,
+        tracksWeight: Boolean,
     ) -> Long,
     onConfirm: (List<StrengthExerciseEntity>) -> Unit,
     onDismiss: () -> Unit,
@@ -493,9 +495,9 @@ fun ExercisePickerSheet(
         visible = showCustomDialog,
         editingExercise = null,
         visibility = customDialogVisibility,
-        onSave = { name, region, primaryMask, secondaryMask, defaultSets, defaultReps, isTimed ->
+        onSave = { name, region, primaryMask, secondaryMask, defaultSets, defaultReps, isTimed, tracksWeight ->
             val newId = onCreateCustomExercise(
-                name, region, primaryMask, secondaryMask, defaultSets, defaultReps, isTimed,
+                name, region, primaryMask, secondaryMask, defaultSets, defaultReps, isTimed, tracksWeight,
             )
             selectedIds = selectedIds + newId
             showCustomDialog = false
@@ -518,7 +520,9 @@ internal fun CustomExerciseDialog(
         defaultSets: Int,
         defaultReps: Int,
         isTimed: Boolean,
+        tracksWeight: Boolean,
     ) -> Unit,
+    onResetDefault: (suspend () -> Unit)? = null,
     onDismiss: () -> Unit,
 ) {
     val t = LocalThemeTokens.current
@@ -540,6 +544,7 @@ internal fun CustomExerciseDialog(
     var primaryMuscles by remember { mutableStateOf<Set<MuscleGroup>>(emptySet()) }
     var secondaryMuscles by remember { mutableStateOf<Set<MuscleGroup>>(emptySet()) }
     var isTimed by remember { mutableStateOf(false) }
+    var tracksWeight by remember { mutableStateOf(true) }
     var setsText by remember { mutableStateOf("4") }
     var repsText by remember { mutableStateOf("10") }
     var saving by remember { mutableStateOf(false) }
@@ -553,6 +558,7 @@ internal fun CustomExerciseDialog(
                 primaryMuscles = musclesFromMask(editingExercise.primaryMuscleMask)
                 secondaryMuscles = musclesFromMask(editingExercise.secondaryMuscleMask)
                 isTimed = editingExercise.isTimed
+                tracksWeight = editingExercise.tracksWeight
                 setsText = editingExercise.defaultSets.toString()
                 repsText = editingExercise.defaultReps.toString()
             } else {
@@ -561,6 +567,7 @@ internal fun CustomExerciseDialog(
                 primaryMuscles = emptySet()
                 secondaryMuscles = emptySet()
                 isTimed = false
+                tracksWeight = true
                 setsText = "4"
                 repsText = "10"
             }
@@ -655,7 +662,7 @@ internal fun CustomExerciseDialog(
                             onClick = {
                                 if (isPrimary) {
                                     primaryMuscles = primaryMuscles - muscle
-                                } else if (primaryMuscles.size < 2) {
+                                } else {
                                     primaryMuscles = primaryMuscles + muscle
                                     secondaryMuscles = secondaryMuscles - muscle
                                 }
@@ -683,7 +690,7 @@ internal fun CustomExerciseDialog(
                             onClick = {
                                 if (isSecondary) {
                                     secondaryMuscles = secondaryMuscles - muscle
-                                } else if (secondaryMuscles.size < 2) {
+                                } else {
                                     secondaryMuscles = secondaryMuscles + muscle
                                 }
                             },
@@ -722,6 +729,25 @@ internal fun CustomExerciseDialog(
                 }
             }
 
+            // Weight tracking toggle
+            val tracksWeightLabel = stringResource(R.string.strength_exercise_tracks_weight)
+            GlassToggle(
+                checked = tracksWeight,
+                onCheckedChange = { if (!saving) tracksWeight = it },
+                modifier = Modifier.fillMaxWidth(),
+                label = tracksWeightLabel,
+                labelContent = {
+                    BasicText(
+                        tracksWeightLabel,
+                        style = TextStyle(
+                            color = n.textPrimary.asColor(),
+                            fontSize = 14.sp,
+                            fontWeight = if (isP5) FontWeight.Bold else FontWeight.Medium,
+                        ),
+                    )
+                },
+            )
+
             // Default sets & reps/secs
             Row(
                 Modifier.fillMaxWidth(),
@@ -742,78 +768,115 @@ internal fun CustomExerciseDialog(
             }
 
             // Action row
+            val canResetDefault = editingExercise?.builtinKey != null && onResetDefault != null
             Row(
                 Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                TextButton(
-                    onClick = {
-                        if (!saving) {
-                            focus.clearFocus()
-                            onDismiss()
-                        }
-                    },
-                    enabled = !saving,
-                    modifier = Modifier.heightIn(min = 48.dp),
-                    colors = ButtonDefaults.textButtonColors(contentColor = n.textSecondary.asColor()),
-                ) {
-                    Text(stringResource(R.string.record_cancel), fontWeight = if (isP5) FontWeight.Bold else FontWeight.Normal)
-                }
-                val performSave = {
-                    if (!saving && canSave) {
-                        focus.clearFocus()
-                        saving = true
-                        val sets = (setsText.toIntOrNull() ?: 4).coerceIn(1, 99)
-                        val defaultRepsValue = if (isTimed) 60 else 10
-                        val reps = (repsText.toIntOrNull() ?: defaultRepsValue).coerceIn(1, 999)
-                        val trimmedName = name.trim()
-                        val primary = muscleMaskOf(*primaryMuscles.toTypedArray())
-                        val secondary = muscleMaskOf(*secondaryMuscles.toTypedArray())
-                        scope.launch {
-                            try {
-                                onSave(trimmedName, region, primary, secondary, sets, reps, isTimed)
-                            } catch (e: CancellationException) {
-                                throw e
-                            } catch (_: Exception) {
-                                // Keep dialog open on failure
-                            } finally {
-                                saving = false
+                if (canResetDefault) {
+                    TextButton(
+                        onClick = {
+                            if (!saving) {
+                                focus.clearFocus()
+                                saving = true
+                                scope.launch {
+                                    try {
+                                        onResetDefault?.invoke()
+                                    } catch (e: CancellationException) {
+                                        throw e
+                                    } catch (_: Exception) {
+                                        // Keep dialog open on failure
+                                    } finally {
+                                        saving = false
+                                    }
+                                }
                             }
-                        }
-                    }
-                }
-                if (isP5) {
-                    Box(
-                        Modifier
-                            .heightIn(min = 48.dp)
-                            .alpha(if (canSave) 1f else 0.45f)
-                            .p5Surface(
-                                variant = P5ShapeVariant.BADGE,
-                                fillColor = p5.brandFill.asColor(),
-                                strokeColor = p5Stroke,
-                                shadowColor = p5.strokeDark.asColor(),
-                                strokeWidth = 1.5.dp,
-                                shadowOffset = DpOffset(2.dp, 2.dp),
-                            )
-                            .clickable(enabled = canSave, role = Role.Button, onClick = performSave)
-                            .padding(horizontal = 18.dp, vertical = 10.dp),
-                        contentAlignment = Alignment.Center,
+                        },
+                        enabled = !saving,
+                        modifier = Modifier.heightIn(min = 48.dp),
+                        colors = ButtonDefaults.textButtonColors(contentColor = n.textSecondary.asColor()),
                     ) {
                         Text(
-                            stringResource(R.string.record_save),
-                            color = p5.onBrandFill.asColor(),
-                            fontWeight = FontWeight.Black,
+                            stringResource(R.string.strength_exercise_reset_default),
+                            fontWeight = if (isP5) FontWeight.Bold else FontWeight.Normal,
                         )
                     }
                 } else {
+                    Box(Modifier)
+                }
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     TextButton(
-                        onClick = performSave,
-                        enabled = canSave,
+                        onClick = {
+                            if (!saving) {
+                                focus.clearFocus()
+                                onDismiss()
+                            }
+                        },
+                        enabled = !saving,
                         modifier = Modifier.heightIn(min = 48.dp),
-                        colors = ButtonDefaults.textButtonColors(contentColor = a.accentAction.asColor()),
+                        colors = ButtonDefaults.textButtonColors(contentColor = n.textSecondary.asColor()),
                     ) {
-                        Text(stringResource(R.string.record_save))
+                        Text(stringResource(R.string.record_cancel), fontWeight = if (isP5) FontWeight.Bold else FontWeight.Normal)
+                    }
+                    val performSave = {
+                        if (!saving && canSave) {
+                            focus.clearFocus()
+                            saving = true
+                            val sets = (setsText.toIntOrNull() ?: 4).coerceIn(1, 99)
+                            val defaultRepsValue = if (isTimed) 60 else 10
+                            val reps = (repsText.toIntOrNull() ?: defaultRepsValue).coerceIn(1, 999)
+                            val trimmedName = name.trim()
+                            val primary = muscleMaskOf(*primaryMuscles.toTypedArray())
+                            val secondary = muscleMaskOf(*secondaryMuscles.toTypedArray())
+                            scope.launch {
+                                try {
+                                    onSave(trimmedName, region, primary, secondary, sets, reps, isTimed, tracksWeight)
+                                } catch (e: CancellationException) {
+                                    throw e
+                                } catch (_: Exception) {
+                                    // Keep dialog open on failure
+                                } finally {
+                                    saving = false
+                                }
+                            }
+                        }
+                    }
+                    if (isP5) {
+                        Box(
+                            Modifier
+                                .heightIn(min = 48.dp)
+                                .alpha(if (canSave) 1f else 0.45f)
+                                .p5Surface(
+                                    variant = P5ShapeVariant.BADGE,
+                                    fillColor = p5.brandFill.asColor(),
+                                    strokeColor = p5Stroke,
+                                    shadowColor = p5.strokeDark.asColor(),
+                                    strokeWidth = 1.5.dp,
+                                    shadowOffset = DpOffset(2.dp, 2.dp),
+                                )
+                                .clickable(enabled = canSave, role = Role.Button, onClick = performSave)
+                                .padding(horizontal = 18.dp, vertical = 10.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                stringResource(R.string.record_save),
+                                color = p5.onBrandFill.asColor(),
+                                fontWeight = FontWeight.Black,
+                            )
+                        }
+                    } else {
+                        TextButton(
+                            onClick = performSave,
+                            enabled = canSave,
+                            modifier = Modifier.heightIn(min = 48.dp),
+                            colors = ButtonDefaults.textButtonColors(contentColor = a.accentAction.asColor()),
+                        ) {
+                            Text(stringResource(R.string.record_save))
+                        }
                     }
                 }
             }

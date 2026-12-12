@@ -82,6 +82,7 @@ class BackupRepository(
                             defaultReps = it.defaultReps,
                             archived = it.archived,
                             isTimed = it.isTimed,
+                            tracksWeight = it.tracksWeight,
                         )
                     },
                     workoutPlans = strengthDao.getAllPlansWithItems().map { planWithItems ->
@@ -209,7 +210,7 @@ class BackupRepository(
                     exerciseIds = plan.strengthExerciseMap.mapValues { (_, target) ->
                         when (target) {
                             is StrengthExerciseTarget.Create -> createdExerciseIds.getOrPut(target.spec.id) {
-                                val ex = target.spec.withCurrentSeedMasks()
+                                val ex = if (backup.format <= 3) target.spec.withCurrentSeedMasks() else target.spec
                                 strengthDao.insertExercise(
                                     StrengthExerciseEntity(
                                         builtinKey = ex.builtinKey,
@@ -222,6 +223,7 @@ class BackupRepository(
                                         defaultReps = ex.defaultReps,
                                         archived = ex.archived,
                                         isTimed = ex.isTimed,
+                                        tracksWeight = ex.tracksWeight,
                                     ),
                                 )
                             }
@@ -244,6 +246,7 @@ class BackupRepository(
                                     defaultReps = seed.defaultReps,
                                     archived = false,
                                     isTimed = seed.isTimed,
+                                    tracksWeight = seed.tracksWeight,
                                 )
                             }
                         if (missingBuiltins.isNotEmpty()) {

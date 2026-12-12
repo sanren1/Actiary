@@ -70,6 +70,7 @@ fun BackupData.toJson(): String = obj(
             "defaultReps" to it.defaultReps,
             "archived" to it.archived,
             "isTimed" to it.isTimed,
+            "tracksWeight" to it.tracksWeight,
         )
     },
     "workoutPlans" to workoutPlans.encode { plan ->
@@ -195,9 +196,13 @@ fun parseBackup(json: String): BackupData {
             }
             val (primary, secondary) =
                 if (format <= 3) expandLegacyMasks(rawPrimary, rawSecondary) else rawPrimary to rawSecondary
+            val builtinKey = optionalString("builtinKey")
+            val defaultTracksWeight = builtinKey?.let { key ->
+                BuiltinStrengthCatalog.exercises.firstOrNull { it.builtinKey == key }?.tracksWeight
+            } ?: true
             BackupStrengthExercise(
                 id = id("id"),
-                builtinKey = optionalString("builtinKey"),
+                builtinKey = builtinKey,
                 nameZh = string("nameZh"),
                 nameEn = string("nameEn"),
                 bodyRegion = string("bodyRegion"),
@@ -207,6 +212,7 @@ fun parseBackup(json: String): BackupData {
                 defaultReps = int("defaultReps"),
                 archived = bool("archived"),
                 isTimed = optionalBool("isTimed") ?: false,
+                tracksWeight = optionalBool("tracksWeight") ?: defaultTracksWeight,
             )
         }
         val exerciseIds = unique(strengthExercises.map { it.id }, "strength exercise IDs")

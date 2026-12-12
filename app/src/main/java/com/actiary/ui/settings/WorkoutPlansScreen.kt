@@ -124,7 +124,7 @@ internal fun WorkoutPlansScreen(
     onRequestEditPlan: (WorkoutPlanWithItems) -> Unit,
     onRequestDeletePlan: (WorkoutPlanWithItems) -> Unit,
     onRequestNewExercise: () -> Unit,
-    onRequestEditExercise: (StrengthExerciseEntity) -> Unit,
+    onRequestExerciseDetail: (StrengthExerciseEntity) -> Unit,
     onRequestExerciseHistory: (StrengthExerciseEntity) -> Unit,
 ) {
     val plans by repository.plans.collectAsStateWithLifecycle(emptyList())
@@ -161,7 +161,7 @@ internal fun WorkoutPlansScreen(
                 allExercises = allExercises,
                 repository = repository,
                 onRequestNewExercise = onRequestNewExercise,
-                onRequestEditExercise = onRequestEditExercise,
+                onRequestExerciseDetail = onRequestExerciseDetail,
                 onRequestExerciseHistory = onRequestExerciseHistory,
             )
         }
@@ -554,7 +554,7 @@ private fun ExercisesTabContent(
     allExercises: List<StrengthExerciseEntity>,
     repository: StrengthRepository,
     onRequestNewExercise: () -> Unit,
-    onRequestEditExercise: (StrengthExerciseEntity) -> Unit,
+    onRequestExerciseDetail: (StrengthExerciseEntity) -> Unit,
     onRequestExerciseHistory: (StrengthExerciseEntity) -> Unit,
 ) {
     val t = LocalThemeTokens.current
@@ -666,8 +666,8 @@ private fun ExercisesTabContent(
                 ExerciseLibraryRow(
                     exercise = exercise,
                     isChinese = isChinese,
+                    onDetail = { onRequestExerciseDetail(exercise) },
                     onHistory = { onRequestExerciseHistory(exercise) },
-                    onEdit = { onRequestEditExercise(exercise) },
                     onDeleteCustom = { scope.launch { repository.removeCustomExercise(exercise.id) } },
                     onHideBuiltin = { scope.launch { repository.setBuiltinExerciseHidden(exercise.id, true) } },
                 )
@@ -757,8 +757,8 @@ private fun ExercisesTabContent(
 private fun ExerciseLibraryRow(
     exercise: StrengthExerciseEntity,
     isChinese: Boolean,
+    onDetail: () -> Unit,
     onHistory: () -> Unit,
-    onEdit: () -> Unit,
     onDeleteCustom: () -> Unit,
     onHideBuiltin: () -> Unit,
 ) {
@@ -798,7 +798,7 @@ private fun ExerciseLibraryRow(
             .clip(rowShape)
             .background(rowBg, rowShape)
             .then(rowBorder)
-            .clickable(role = Role.Button, onClick = if (isCustom) onEdit else onHistory)
+            .clickable(role = Role.Button, onClick = onDetail)
             .padding(start = 14.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -834,20 +834,6 @@ private fun ExerciseLibraryRow(
         }
 
         if (isCustom) {
-            Box(
-                Modifier
-                    .size(38.dp)
-                    .clip(actionShape)
-                    .clickable(role = Role.Button, onClick = onEdit),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    Icons.Outlined.Edit,
-                    stringResource(R.string.custom_type_edit_named, name),
-                    Modifier.size(18.dp),
-                    tint = n.textSecondary.asColor(),
-                )
-            }
             Box(
                 Modifier
                     .size(38.dp)

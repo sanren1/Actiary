@@ -155,14 +155,15 @@ class BackupCodecTest {
         assertEquals(3, parseBackup(json.replace("\"format\": 1", "\"format\": 3")).format)
         assertEquals(4, parseBackup(json.replace("\"format\": 1", "\"format\": 4")).format)
         assertEquals(5, parseBackup(json.replace("\"format\": 1", "\"format\": 5")).format)
-        reject(json.replace("\"format\": 1", "\"format\": 6"))
+        assertEquals(6, parseBackup(json.replace("\"format\": 1", "\"format\": 6")).format)
+        reject(json.replace("\"format\": 1", "\"format\": 7"))
         reject(json.replace("\"format\": 1", "\"format\": 0"))
     }
 
     @Test fun exportWritesCurrentFormatAndRoundTrips() {
-        assertEquals(5, BACKUP_FORMAT)
-        val data = parseBackup(json.replace("\"format\": 1", "\"format\": 5"))
-        assertEquals(5, JSONObject(data.toJson()).getInt("format"))
+        assertEquals(6, BACKUP_FORMAT)
+        val data = parseBackup(json.replace("\"format\": 1", "\"format\": 6"))
+        assertEquals(6, JSONObject(data.toJson()).getInt("format"))
         assertEquals(data, parseBackup(data.toJson()))
     }
 
@@ -170,7 +171,7 @@ class BackupCodecTest {
         val data = v3SampleBackup()
         val encoded = data.toJson()
         val parsed = parseBackup(encoded)
-        assertEquals(5, parsed.format)
+        assertEquals(6, parsed.format)
         assertEquals(data, parsed)
         assertEquals(201L, parsed.entries.single().planId)
         assertNull(parsed.strengthLogs[0].weightKg)
@@ -527,6 +528,52 @@ class BackupCodecTest {
         for ((key, bad) in listOf<Pair<String, Any>>("calories" to -1, "foodName" to "  ")) {
             reject(JSONObject(base).apply { getJSONArray("dietEntries").getJSONObject(0).put(key, bad) }.toString())
         }
+    }
+
+    @Test fun tracksWeightRoundTripsAndV5FallsBackToCatalogDefaults() {
+        val sample = v3SampleBackup().copy(
+            strengthExercises = listOf(
+                BackupStrengthExercise(
+                    id = 101,
+                    builtinKey = "push_up",
+                    nameZh = "俯卧撑",
+                    nameEn = "Push-Up",
+                    bodyRegion = "chest",
+                    primaryMuscleMask = muscleMaskOf(MuscleGroup.MID_CHEST),
+                    secondaryMuscleMask = muscleMaskOf(MuscleGroup.TRICEPS),
+                    defaultSets = 4,
+                    defaultReps = 15,
+                    archived = false,
+                    tracksWeight = false,
+                ),
+                BackupStrengthExercise(
+                    id = 102,
+                    builtinKey = null,
+                    nameZh = "器械夹胸",
+                    nameEn = "Machine Fly",
+                    bodyRegion = "chest",
+                    primaryMuscleMask = muscleMaskOf(MuscleGroup.MID_CHEST),
+                    secondaryMuscleMask = 0,
+                    defaultSets = 3,
+                    defaultReps = 12,
+                    archived = false,
+                    tracksWeight = false,
+                ),
+            ),
+        )
+        assertEquals(sample, parseBackup(sample.toJson()))
+
+        // Simulate v5 backup without tracksWeight field: bodyweight builtin -> false, custom -> true
+        val v5Json = JSONObject(sample.toJson()).apply {
+            put("format", 5)
+            val exArray = getJSONArray("strengthExercises")
+            for (i in 0 until exArray.length()) {
+                exArray.getJSONObject(i).remove("tracksWeight")
+            }
+        }.toString()
+        val parsedV5 = parseBackup(v5Json)
+        assertFalse(parsedV5.strengthExercises[0].tracksWeight)
+        assertTrue(parsedV5.strengthExercises[1].tracksWeight)
     }
 
     private fun reject(input: String) {

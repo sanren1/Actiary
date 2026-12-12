@@ -81,7 +81,10 @@ private class FakeStrengthDao : StrengthDao {
     override suspend fun insertExercises(exercises: List<StrengthExerciseEntity>): List<Long> =
         exercises.map { insertExercise(it) }
 
-    override suspend fun updateCustomExercise(
+    override suspend fun getExerciseById(id: Long): StrengthExerciseEntity? =
+        exercises.value.firstOrNull { it.id == id }
+
+    override suspend fun updateExercise(
         id: Long,
         nameZh: String,
         nameEn: String,
@@ -91,10 +94,11 @@ private class FakeStrengthDao : StrengthDao {
         defaultSets: Int,
         defaultReps: Int,
         isTimed: Boolean,
+        tracksWeight: Boolean,
     ): Int {
         var updated = 0
         exercises.value = exercises.value.map {
-            if (it.id == id && it.builtinKey == null && !it.archived) {
+            if (it.id == id && !it.archived) {
                 updated++
                 it.copy(
                     nameZh = nameZh,
@@ -105,6 +109,39 @@ private class FakeStrengthDao : StrengthDao {
                     defaultSets = defaultSets,
                     defaultReps = defaultReps,
                     isTimed = isTimed,
+                    tracksWeight = tracksWeight,
+                )
+            } else it
+        }
+        return updated
+    }
+
+    override suspend fun resetBuiltinExercise(
+        id: Long,
+        nameZh: String,
+        nameEn: String,
+        bodyRegion: String,
+        primaryMuscleMask: Int,
+        secondaryMuscleMask: Int,
+        defaultSets: Int,
+        defaultReps: Int,
+        isTimed: Boolean,
+        tracksWeight: Boolean,
+    ): Int {
+        var updated = 0
+        exercises.value = exercises.value.map {
+            if (it.id == id && it.builtinKey != null) {
+                updated++
+                it.copy(
+                    nameZh = nameZh,
+                    nameEn = nameEn,
+                    bodyRegion = bodyRegion,
+                    primaryMuscleMask = primaryMuscleMask,
+                    secondaryMuscleMask = secondaryMuscleMask,
+                    defaultSets = defaultSets,
+                    defaultReps = defaultReps,
+                    isTimed = isTimed,
+                    tracksWeight = tracksWeight,
                 )
             } else it
         }
@@ -397,6 +434,90 @@ class StrengthRepositoryTest {
         assertEquals("L-Sit Reps", updated.nameZh)
         assertEquals(4, updated.defaultSets)
         assertEquals(12, updated.defaultReps)
+    }
+
+    @Test fun updateAndResetBuiltinExercisePreservesUntouchedLocaleAndRestoresDefaults() = runBlocking {
+        val builtinId = dao.insertExercise(
+            StrengthExerciseEntity(
+                builtinKey = "push_up",
+                nameZh = "俯卧撑",
+                nameEn = "Push-Up",
+                bodyRegion = BodyRegion.CHEST.key,
+                primaryMuscleMask = muscleMaskOf(MuscleGroup.MID_CHEST),
+                secondaryMuscleMask = muscleMaskOf(MuscleGroup.TRICEPS),
+                defaultSets = 4,
+                defaultReps = 15,
+                tracksWeight = false,
+            ),
+        )
+
+        // Editing muscles & tracksWeight without changing displayed Chinese name preserves both names
+        repo.updateExercise(
+            id = builtinId,
+            name = "俯卧撑",
+            isChinese = true,
+            region = BodyRegion.CHEST,
+            primaryMuscleMask = muscleMaskOf(MuscleGroup.UPPER_CHEST, MuscleGroup.MID_CHEST),
+            secondaryMuscleMask = muscleMaskOf(MuscleGroup.TRICEPS, MuscleGroup.FRONT_DELTS, MuscleGroup.UPPER_ABS),
+            defaultSets = 5,
+            defaultReps = 20,
+            isTimed = false,
+            tracksWeight = true,
+        )
+        val edited = repo.allExercises.first().single { it.id == builtinId }
+        assertEquals("俯卧撑", edited.nameZh)
+        assertEquals("Push-Up", edited.nameEn)
+        assertTrue(edited.tracksWeight)
+        assertEquals(muscleMaskOf(MuscleGroup.UPPER_CHEST, MuscleGroup.MID_CHEST), edited.primaryMuscleMask)
+        assertEquals(muscleMaskOf(MuscleGroup.TRICEPS, MuscleGroup.FRONT_DELTS, MuscleGroup.UPPER_ABS), edited.secondaryMuscleMask)
+
+        // Renaming in Chinese only updates nameZh, preserving nameEn
+        repo.updateExercise(
+            id = builtinId,
+            name = "负重俯卧撑",
+            isChinese = true,
+            region = BodyRegion.CHEST,
+            primaryMuscleMask = muscleMaskOf(MuscleGroup.MID_CHEST),
+            secondaryMuscleMask = 0,
+            defaultSets = 4,
+            defaultReps = 12,
+            isTimed = false,
+            tracksWeight = true,
+        )
+        val renamed = repo.allExercises.first().single { it.id == builtinId }
+        assertEquals("负重俯卧撑", renamed.nameZh)
+        assertEquals("Push-Up", renamed.nameEn)
+
+        // Reset restores catalog defaults
+        repo.resetBuiltinExercise(builtinId)
+        val restored = repo.allExercises.first().single { it.id == builtinId }
+        assertEquals("俯卧撑", restored.nameZh)
+        assertEquals("Push-Up", restored.nameEn)
+        assertEquals(15, restored.defaultReps)
+        assertFalse(restored.tracksWeight)
+    }
+
+    @Test fun addAndUpdateCustomExercisePersistsTracksWeight() = runBlocking {
+        val id = repo.addCustomExercise(
+            name = "Nordic Curl",
+            region = BodyRegion.LEGS,
+            primaryMuscleMask = muscleMaskOf(MuscleGroup.HAMSTRINGS),
+            tracksWeight = false,
+        )
+        assertFalse(repo.allExercises.first().single { it.id == id }.tracksWeight)
+
+        repo.updateExercise(
+            id = id,
+            name = "Weighted Nordic Curl",
+            isChinese = false,
+            region = BodyRegion.LEGS,
+            primaryMuscleMask = muscleMaskOf(MuscleGroup.HAMSTRINGS),
+            tracksWeight = true,
+        )
+        val updated = repo.allExercises.first().single { it.id == id }
+        assertTrue(updated.tracksWeight)
+        assertEquals("Weighted Nordic Curl", updated.nameZh)
+        assertEquals("Weighted Nordic Curl", updated.nameEn)
     }
 
     @Test fun latestPerformanceLatestEpochDayAndHistoryDelegateAndDeduplicate() = runBlocking {

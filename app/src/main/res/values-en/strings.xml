@@ -393,8 +393,15 @@
     <string name="strength_custom_exercise_edit">Edit Exercise</string>
     <string name="strength_custom_exercise_name">Exercise name</string>
     <string name="strength_custom_exercise_region">Body region</string>
-    <string name="strength_custom_exercise_primary">Primary muscles (1–2)</string>
+    <string name="strength_custom_exercise_primary">Primary muscles</string>
     <string name="strength_custom_exercise_secondary">Secondary muscles (optional)</string>
+    <string name="strength_exercise_tracks_weight">Track weight</string>
+    <string name="strength_exercise_default_spec">Default</string>
+    <string name="strength_exercise_weight_enabled">On</string>
+    <string name="strength_exercise_weight_disabled">Off</string>
+    <string name="strength_exercise_reset_default">Reset</string>
+    <string name="strength_exercise_primary_label">Primary</string>
+    <string name="strength_exercise_secondary_label">Secondary</string>
     <string name="strength_exercise_hide">Hide</string>
     <string name="strength_exercise_restore">Restore</string>
     <string name="strength_exercise_hidden_section">Hidden Exercises</string>

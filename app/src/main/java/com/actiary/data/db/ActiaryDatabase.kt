@@ -23,7 +23,7 @@ internal const val ACTIARY_DATABASE_NAME = "actiary.db"
         StrengthLogItemEntity::class,
         DietEntryEntity::class,
     ],
-    version = 11,
+    version = 12,
     exportSchema = true,
 )
 abstract class ActiaryDatabase : RoomDatabase() {
@@ -215,6 +215,16 @@ abstract class ActiaryDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_11_12 = object : Migration(11, 12) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE strength_exercise ADD COLUMN tracksWeight INTEGER NOT NULL DEFAULT 1")
+                val keys = BuiltinStrengthCatalog.bodyweightExerciseKeys.joinToString(",") { "'$it'" }
+                if (keys.isNotEmpty()) {
+                    db.execSQL("UPDATE strength_exercise SET tracksWeight = 0 WHERE builtinKey IN ($keys)")
+                }
+            }
+        }
+
         fun seedBuiltinTypes(db: SupportSQLiteDatabase) {
             BUILTIN_TYPE_KEYS.forEachIndexed { i, key ->
                 val hasDistance = if (key in DISTANCE_TYPE_KEYS) 1 else 0
@@ -227,8 +237,8 @@ abstract class ActiaryDatabase : RoomDatabase() {
                 db.execSQL(
                     """INSERT OR IGNORE INTO `strength_exercise` (
                         `builtinKey`, `nameZh`, `nameEn`, `bodyRegion`,
-                        `primaryMuscleMask`, `secondaryMuscleMask`, `defaultSets`, `defaultReps`, `archived`, `isTimed`
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?)""".trimIndent(),
+                        `primaryMuscleMask`, `secondaryMuscleMask`, `defaultSets`, `defaultReps`, `archived`, `isTimed`, `tracksWeight`
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)""".trimIndent(),
                     arrayOf<Any?>(
                         exercise.builtinKey,
                         exercise.nameZh,
@@ -239,6 +249,7 @@ abstract class ActiaryDatabase : RoomDatabase() {
                         exercise.defaultSets,
                         exercise.defaultReps,
                         if (exercise.isTimed) 1 else 0,
+                        if (exercise.tracksWeight) 1 else 0,
                     ),
                 )
             }
@@ -311,5 +322,6 @@ fun ActiaryDatabase.Companion.build(context: Context): ActiaryDatabase =
             ActiaryDatabase.MIGRATION_8_9,
             ActiaryDatabase.MIGRATION_9_10,
             ActiaryDatabase.MIGRATION_10_11,
+            ActiaryDatabase.MIGRATION_11_12,
         )
         .build()

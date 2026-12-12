@@ -981,8 +981,8 @@ class MainActivity : ComponentActivity() {
                                                                         onRequestNewExercise = {
                                                                             if (!hasOverlay()) workoutPlansOverlay.openNewExercise()
                                                                         },
-                                                                        onRequestEditExercise = { exercise ->
-                                                                            if (!hasOverlay()) workoutPlansOverlay.openEditExercise(exercise)
+                                                                        onRequestExerciseDetail = { exercise ->
+                                                                            if (!hasOverlay()) workoutPlansOverlay.openExerciseDetail(exercise)
                                                                         },
                                                                         onRequestExerciseHistory = { exercise ->
                                                                             if (!hasOverlay()) workoutPlansOverlay.openExerciseHistory(exercise)

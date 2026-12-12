@@ -79,6 +79,7 @@ import com.actiary.ui.common.workoutPlanLabel
 import com.actiary.ui.record.CompactStrengthField
 import com.actiary.ui.record.CompactStrengthStepperField
 import com.actiary.ui.record.CustomExerciseDialog
+import com.actiary.ui.record.ExerciseDetailSheet
 import com.actiary.ui.record.ExerciseHistorySheet
 import com.actiary.ui.record.ExercisePickerSheet
 import com.actiary.ui.record.StrengthRowActionButtons
@@ -101,7 +102,11 @@ internal class WorkoutPlansOverlayState {
     var pickedBatch by mutableStateOf<Pair<Int, List<StrengthExerciseEntity>>?>(null)
     var customExerciseOpen by mutableStateOf(false)
     var editingExercise by mutableStateOf<StrengthExerciseEntity?>(null)
-    var historyExercise by mutableStateOf<StrengthExerciseEntity?>(null)
+    var detailExerciseId by mutableStateOf<Long?>(null)
+    var detailOpen by mutableStateOf(false)
+    var detailPresent by mutableStateOf(false)
+    private var pendingEditExercise by mutableStateOf<StrengthExerciseEntity?>(null)
+    var historyExerciseId by mutableStateOf<Long?>(null)
     var historyOpen by mutableStateOf(false)
     var historyPresent by mutableStateOf(false)
     private var pickSeq = 0
@@ -115,6 +120,8 @@ internal class WorkoutPlansOverlayState {
             pickerOpen ||
             pickerPresent ||
             customExerciseOpen ||
+            detailOpen ||
+            detailPresent ||
             historyOpen ||
             historyPresent ||
             deleteVisibility.overlayPresent ||
@@ -185,8 +192,36 @@ internal class WorkoutPlansOverlayState {
         editingExercise = null
     }
 
+    fun openExerciseDetail(exercise: StrengthExerciseEntity) {
+        pendingEditExercise = null
+        detailExerciseId = exercise.id
+        detailOpen = true
+        detailPresent = true
+    }
+
+    fun closeExerciseDetail() {
+        detailOpen = false
+    }
+
+    fun editFromExerciseDetail(exercise: StrengthExerciseEntity) {
+        pendingEditExercise = exercise
+        detailOpen = false
+    }
+
+    fun onExerciseDetailExited() {
+        if (!detailOpen) {
+            detailPresent = false
+            detailExerciseId = null
+            val pending = pendingEditExercise
+            if (pending != null) {
+                pendingEditExercise = null
+                openEditExercise(pending)
+            }
+        }
+    }
+
     fun openExerciseHistory(exercise: StrengthExerciseEntity) {
-        historyExercise = exercise
+        historyExerciseId = exercise.id
         historyOpen = true
         historyPresent = true
     }
@@ -198,7 +233,7 @@ internal class WorkoutPlansOverlayState {
     fun onExerciseHistoryExited() {
         if (!historyOpen) {
             historyPresent = false
-            historyExercise = null
+            historyExerciseId = null
         }
     }
 }
@@ -211,8 +246,15 @@ internal fun WorkoutPlansOverlays(
     customExerciseVisibility: MutableTransitionState<Boolean> = rememberOverlayVisibility(state.customExerciseOpen),
 ) {
     val scope = rememberCoroutineScope()
+    val isChinese = isChineseLocale()
     val activeExercises by repository.activeExercises.collectAsStateWithLifecycle(emptyList())
     val allExercises by repository.allExercises.collectAsStateWithLifecycle(emptyList())
+    val liveDetailExercise = remember(allExercises, state.detailExerciseId) {
+        state.detailExerciseId?.let { id -> allExercises.firstOrNull { it.id == id } }
+    }
+    val liveHistoryExercise = remember(allExercises, state.historyExerciseId) {
+        state.historyExerciseId?.let { id -> allExercises.firstOrNull { it.id == id } }
+    }
 
     if (state.editingPlanOpen) {
         PlanEditorSheet(
@@ -230,7 +272,7 @@ internal fun WorkoutPlansOverlays(
     ExercisePickerSheet(
         visible = state.pickerOpen,
         exercises = activeExercises,
-        onCreateCustomExercise = { name, region, primaryMask, secondaryMask, defaultSets, defaultReps, isTimed ->
+        onCreateCustomExercise = { name, region, primaryMask, secondaryMask, defaultSets, defaultReps, isTimed, tracksWeight ->
             repository.addCustomExercise(
                 name = name,
                 region = region,
@@ -239,44 +281,12 @@ internal fun WorkoutPlansOverlays(
                 defaultSets = defaultSets,
                 defaultReps = defaultReps,
                 isTimed = isTimed,
+                tracksWeight = tracksWeight,
             )
         },
         onConfirm = state::appendPickedExercises,
         onDismiss = state::closePicker,
         onExited = state::onPickerExited,
-    )
-
-    CustomExerciseDialog(
-        visible = state.customExerciseOpen,
-        editingExercise = state.editingExercise,
-        visibility = customExerciseVisibility,
-        onSave = { name, region, primaryMask, secondaryMask, defaultSets, defaultReps, isTimed ->
-            val target = state.editingExercise
-            if (target == null) {
-                repository.addCustomExercise(
-                    name = name,
-                    region = region,
-                    primaryMuscleMask = primaryMask,
-                    secondaryMuscleMask = secondaryMask,
-                    defaultSets = defaultSets,
-                    defaultReps = defaultReps,
-                    isTimed = isTimed,
-                )
-            } else {
-                repository.updateCustomExercise(
-                    id = target.id,
-                    name = name,
-                    region = region,
-                    primaryMuscleMask = primaryMask,
-                    secondaryMuscleMask = secondaryMask,
-                    defaultSets = defaultSets,
-                    defaultReps = defaultReps,
-                    isTimed = isTimed,
-                )
-            }
-            state.closeExerciseDialog()
-        },
-        onDismiss = state::closeExerciseDialog,
     )
 
     val pendingPlan = state.pendingPlanDelete
@@ -297,12 +307,67 @@ internal fun WorkoutPlansOverlays(
         visibility = deleteVisibility,
     )
 
+    ExerciseDetailSheet(
+        visible = state.detailOpen && liveDetailExercise != null,
+        exercise = liveDetailExercise,
+        onEdit = { liveDetailExercise?.let(state::editFromExerciseDetail) },
+        onDismiss = state::closeExerciseDetail,
+        onExited = state::onExerciseDetailExited,
+    )
+
     ExerciseHistorySheet(
-        visible = state.historyOpen && state.historyExercise != null,
-        exercise = state.historyExercise,
+        visible = state.historyOpen && liveHistoryExercise != null,
+        exercise = liveHistoryExercise,
         strengthRepository = repository,
         onDismiss = state::closeExerciseHistory,
         onExited = state::onExerciseHistoryExited,
+    )
+
+    CustomExerciseDialog(
+        visible = state.customExerciseOpen,
+        editingExercise = state.editingExercise,
+        visibility = customExerciseVisibility,
+        onSave = { name, region, primaryMask, secondaryMask, defaultSets, defaultReps, isTimed, tracksWeight ->
+            val target = state.editingExercise
+            if (target == null) {
+                repository.addCustomExercise(
+                    name = name,
+                    region = region,
+                    primaryMuscleMask = primaryMask,
+                    secondaryMuscleMask = secondaryMask,
+                    defaultSets = defaultSets,
+                    defaultReps = defaultReps,
+                    isTimed = isTimed,
+                    tracksWeight = tracksWeight,
+                )
+            } else {
+                repository.updateExercise(
+                    id = target.id,
+                    name = name,
+                    isChinese = isChinese,
+                    region = region,
+                    primaryMuscleMask = primaryMask,
+                    secondaryMuscleMask = secondaryMask,
+                    defaultSets = defaultSets,
+                    defaultReps = defaultReps,
+                    isTimed = isTimed,
+                    tracksWeight = tracksWeight,
+                )
+            }
+            state.closeExerciseDialog()
+        },
+        onResetDefault = if (state.editingExercise?.builtinKey != null) {
+            {
+                val target = state.editingExercise
+                if (target != null) {
+                    repository.resetBuiltinExercise(target.id)
+                }
+                state.closeExerciseDialog()
+            }
+        } else {
+            null
+        },
+        onDismiss = state::closeExerciseDialog,
     )
 }
 
@@ -465,6 +530,7 @@ private fun PlanEditorSheet(
                     DraftPlanItemRow(
                         name = name,
                         isTimed = exercise?.isTimed == true,
+                        tracksWeight = exercise?.tracksWeight != false,
                         item = item,
                         showReorder = showReorder,
                         canMoveUp = index > 0,
@@ -552,12 +618,14 @@ private fun PlanEditorSheet(
                         saving = true
                         saveFailed = false
                         val inputs = draftItems.map { item ->
-                            val fallbackReps = if (exerciseMap[item.exerciseId]?.isTimed == true) 60 else 10
+                            val ex = exerciseMap[item.exerciseId]
+                            val fallbackReps = if (ex?.isTimed == true) 60 else 10
+                            val tracksWeight = ex?.tracksWeight != false
                             PlanItemInput(
                                 exerciseId = item.exerciseId,
                                 defaultSets = (item.setsText.toIntOrNull() ?: 4).coerceIn(1, 99),
                                 defaultReps = (item.repsText.toIntOrNull() ?: fallbackReps).coerceIn(1, 999),
-                                defaultWeightKg = parseWeightKg(item.weightText),
+                                defaultWeightKg = if (tracksWeight) parseWeightKg(item.weightText) else null,
                             )
                         }
                         scope.launch {
@@ -597,6 +665,7 @@ private fun PlanEditorSheet(
 private fun DraftPlanItemRow(
     name: String,
     isTimed: Boolean,
+    tracksWeight: Boolean,
     item: DraftPlanItem,
     showReorder: Boolean,
     canMoveUp: Boolean,
@@ -706,17 +775,19 @@ private fun DraftPlanItemRow(
             )
         }
 
-        val weightUnit = stringResource(R.string.strength_weight_unit)
-        CompactStrengthField(
-            value = item.weightText,
-            suffix = if (item.weightText.isEmpty()) "" else weightUnit,
-            placeholder = stringResource(R.string.strength_weight_optional),
-            keyboardType = KeyboardType.Decimal,
-            enabled = enabled,
-            onValueChange = { raw -> onUpdate(item.copy(weightText = filterDecimalWeight(raw))) },
-            modifier = Modifier.fillMaxWidth(),
-            contentDescription = weightUnit,
-        )
+        if (tracksWeight) {
+            val weightUnit = stringResource(R.string.strength_weight_unit)
+            CompactStrengthField(
+                value = item.weightText,
+                suffix = if (item.weightText.isEmpty()) "" else weightUnit,
+                placeholder = stringResource(R.string.strength_weight_optional),
+                keyboardType = KeyboardType.Decimal,
+                enabled = enabled,
+                onValueChange = { raw -> onUpdate(item.copy(weightText = filterDecimalWeight(raw))) },
+                modifier = Modifier.fillMaxWidth(),
+                contentDescription = weightUnit,
+            )
+        }
     }
 }
 

@@ -23,6 +23,7 @@ data class StrengthExerciseEntity(
     val defaultReps: Int,
     val archived: Boolean = false,
     val isTimed: Boolean = false,
+    val tracksWeight: Boolean = true,
 )
 
 @Entity(

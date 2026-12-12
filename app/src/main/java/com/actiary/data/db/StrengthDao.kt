@@ -53,6 +53,9 @@ interface StrengthDao {
     @Insert
     suspend fun insertExercises(exercises: List<StrengthExerciseEntity>): List<Long>
 
+    @Query("SELECT * FROM strength_exercise WHERE id = :id LIMIT 1")
+    suspend fun getExerciseById(id: Long): StrengthExerciseEntity?
+
     @Query("""
         UPDATE strength_exercise
         SET nameZh = :nameZh,
@@ -62,10 +65,11 @@ interface StrengthDao {
             secondaryMuscleMask = :secondaryMuscleMask,
             defaultSets = :defaultSets,
             defaultReps = :defaultReps,
-            isTimed = :isTimed
-        WHERE id = :id AND builtinKey IS NULL AND archived = 0
+            isTimed = :isTimed,
+            tracksWeight = :tracksWeight
+        WHERE id = :id AND archived = 0
     """)
-    suspend fun updateCustomExercise(
+    suspend fun updateExercise(
         id: Long,
         nameZh: String,
         nameEn: String,
@@ -75,6 +79,33 @@ interface StrengthDao {
         defaultSets: Int,
         defaultReps: Int,
         isTimed: Boolean,
+        tracksWeight: Boolean,
+    ): Int
+
+    @Query("""
+        UPDATE strength_exercise
+        SET nameZh = :nameZh,
+            nameEn = :nameEn,
+            bodyRegion = :bodyRegion,
+            primaryMuscleMask = :primaryMuscleMask,
+            secondaryMuscleMask = :secondaryMuscleMask,
+            defaultSets = :defaultSets,
+            defaultReps = :defaultReps,
+            isTimed = :isTimed,
+            tracksWeight = :tracksWeight
+        WHERE id = :id AND builtinKey IS NOT NULL
+    """)
+    suspend fun resetBuiltinExercise(
+        id: Long,
+        nameZh: String,
+        nameEn: String,
+        bodyRegion: String,
+        primaryMuscleMask: Int,
+        secondaryMuscleMask: Int,
+        defaultSets: Int,
+        defaultReps: Int,
+        isTimed: Boolean,
+        tracksWeight: Boolean,
     ): Int
 
     @Query("SELECT EXISTS(SELECT 1 FROM strength_exercise WHERE id = :id AND builtinKey IS NULL)")
