@@ -158,6 +158,10 @@
     <string name="records_km">%s km</string>
     <string name="records_m">%s m</string>
     <string name="records_chart_desc">%1$s, peak %2$s</string>
+    <plurals name="records_more_photos">
+        <item quantity="one">+%d more</item>
+        <item quantity="other">+%d more</item>
+    </plurals>
     <string name="tab_settings">Settings</string>
     <string name="settings_title">Settings</string>
     <string name="settings_about">About</string>
@@ -373,6 +377,11 @@
     <string name="strength_tab_plans">Plans</string>
     <string name="strength_tab_exercises">Exercises</string>
     <string name="strength_plan_next_badge">Next</string>
+    <string name="strength_plan_other">Others</string>
+    <plurals name="strength_plan_selected_count">
+        <item quantity="one">%d selected</item>
+        <item quantity="other">%d selected</item>
+    </plurals>
     <string name="strength_plan_manage">Manage</string>
     <string name="strength_plan_new">New Plan</string>
     <string name="strength_plan_edit">Edit Plan</string>

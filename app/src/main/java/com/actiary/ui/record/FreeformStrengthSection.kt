@@ -4,7 +4,6 @@ import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,7 +15,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
@@ -44,11 +42,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -78,7 +81,9 @@ import com.actiary.domain.formatWeightKg
 import com.actiary.domain.musclesFromMask
 import com.actiary.domain.parseWeightKg
 import com.actiary.domain.recommendNextPlanId
+import com.actiary.glass.GlassAnchoredMenuItem
 import com.actiary.glass.GlassOverlayPanel
+import com.actiary.glass.LocalGlassAnchoredMenu
 import com.actiary.glass.rememberOverlayVisibility
 import com.actiary.p5.P5ShapeVariant
 import com.actiary.p5.p5Shape
@@ -160,7 +165,8 @@ internal fun FreeformStrengthSection(
         PlanTemplateStrip(
             plans = orderedPlans,
             selectedPlanIds = selectedPlanIds,
-            recommendedPlanId = if (entry.strengthItems.isEmpty()) recommendedPlanId else null,
+            recommendedPlanId = recommendedPlanId,
+            showRecommendedBadge = entry.strengthItems.isEmpty(),
             enabled = enabled,
             onTogglePlan = onTogglePlan,
             onManagePlans = onManagePlans,
@@ -365,6 +371,7 @@ private fun PlanTemplateStrip(
     plans: List<WorkoutPlanWithItems>,
     selectedPlanIds: Set<Long>,
     recommendedPlanId: Long?,
+    showRecommendedBadge: Boolean,
     enabled: Boolean,
     onTogglePlan: (WorkoutPlanWithItems) -> Unit,
     onManagePlans: () -> Unit,
@@ -376,6 +383,12 @@ private fun PlanTemplateStrip(
     val p5 = LocalP5Tokens.current
     val p5Stroke = if (t.dark) p5.strokeLight.asColor() else p5.strokeDark.asColor()
     val pillShape = RoundedCornerShape(50)
+    val menu = LocalGlassAnchoredMenu.current
+    val resources = LocalContext.current.resources
+    val partition = remember(plans, recommendedPlanId) {
+        partitionPlansForStrip(plans, recommendedPlanId)
+    }
+    var otherAnchor by remember { mutableStateOf<Rect?>(null) }
 
     Row(
         Modifier.fillMaxWidth(),
@@ -383,15 +396,17 @@ private fun PlanTemplateStrip(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Row(
-            Modifier.weight(1f).horizontalScroll(rememberScrollState()),
+            Modifier.weight(1f),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            plans.forEach { plan ->
-                val isSelected = plan.plan.id in selectedPlanIds
-                val isRecommended = recommendedPlanId == plan.plan.id
+            val featured = partition.featured
+            if (featured != null) {
+                val isSelected = featured.plan.id in selectedPlanIds
+                val isRecommended = showRecommendedBadge && recommendedPlanId == featured.plan.id
                 Row(
                     Modifier
+                        .weight(1f, fill = false)
                         .heightIn(min = 34.dp)
                         .then(
                             if (isP5) {
@@ -413,7 +428,7 @@ private fun PlanTemplateStrip(
                                     )
                             },
                         )
-                        .clickable(enabled = enabled, role = Role.Button) { onTogglePlan(plan) }
+                        .clickable(enabled = enabled, role = Role.Button) { onTogglePlan(featured) }
                         .padding(horizontal = 12.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -427,7 +442,8 @@ private fun PlanTemplateStrip(
                         )
                     }
                     BasicText(
-                        workoutPlanLabel(plan.plan),
+                        workoutPlanLabel(featured.plan),
+                        Modifier.weight(1f, fill = false),
                         style = TextStyle(
                             color = when {
                                 isP5 && isSelected -> p5.onBrandFill.asColor()
@@ -443,6 +459,7 @@ private fun PlanTemplateStrip(
                             },
                         ),
                         maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                     if (isRecommended) {
                         Box(
@@ -465,6 +482,99 @@ private fun PlanTemplateStrip(
                             )
                         }
                     }
+                }
+            }
+
+            if (partition.others.isNotEmpty()) {
+                val selectedOthers = partition.others.filter { it.plan.id in selectedPlanIds }
+                val hasSelectedOther = selectedOthers.isNotEmpty()
+                val otherLabel = when (selectedOthers.size) {
+                    0 -> stringResource(R.string.strength_plan_other)
+                    1 -> workoutPlanLabel(selectedOthers.single().plan)
+                    else -> pluralStringResource(
+                        R.plurals.strength_plan_selected_count,
+                        selectedOthers.size,
+                        selectedOthers.size,
+                    )
+                }
+                val otherTint = when {
+                    isP5 && hasSelectedOther -> p5.onBrandFill.asColor()
+                    isP5 -> n.textPrimary.asColor()
+                    hasSelectedOther -> a.accentAction.asColor()
+                    else -> n.textPrimary.asColor()
+                }
+                Row(
+                    Modifier
+                        .widthIn(max = 136.dp)
+                        .heightIn(min = 34.dp)
+                        .onGloballyPositioned { otherAnchor = it.boundsInRoot() }
+                        .then(
+                            if (isP5) {
+                                Modifier.p5Surface(
+                                    variant = P5ShapeVariant.BADGE,
+                                    fillColor = if (hasSelectedOther) p5.brandFill.asColor() else n.surface.asColor(),
+                                    strokeColor = if (hasSelectedOther) p5Stroke else p5Stroke.copy(alpha = if (t.dark) 0.6f else 0.85f),
+                                    shadowColor = if (hasSelectedOther) p5.strokeDark.asColor() else Color.Transparent,
+                                    strokeWidth = if (hasSelectedOther) 2.dp else 1.5.dp,
+                                    shadowOffset = if (hasSelectedOther) DpOffset(2.dp, 2.dp) else DpOffset.Zero,
+                                )
+                            } else {
+                                Modifier
+                                    .clip(pillShape)
+                                    .background(if (hasSelectedOther) a.accentSubtle.asColor() else n.surfaceMuted.asColor())
+                                    .then(
+                                        if (hasSelectedOther) Modifier.border(1.dp, a.accentStroke.asColor(), pillShape)
+                                        else Modifier
+                                    )
+                            },
+                        )
+                        .clickable(enabled = enabled, role = Role.Button) {
+                            otherAnchor?.let { target ->
+                                menu.show(
+                                    target,
+                                    partition.others.map { plan ->
+                                        GlassAnchoredMenuItem(
+                                            label = workoutPlanLabel(plan.plan, resources),
+                                            selected = plan.plan.id in selectedPlanIds,
+                                            onClick = { onTogglePlan(plan) },
+                                        )
+                                    },
+                                )
+                            }
+                        }
+                        .padding(start = 10.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    if (hasSelectedOther) {
+                        Icon(
+                            Icons.Outlined.Check,
+                            contentDescription = null,
+                            modifier = Modifier.size(14.dp),
+                            tint = otherTint,
+                        )
+                    }
+                    BasicText(
+                        otherLabel,
+                        Modifier.weight(1f, fill = false),
+                        style = TextStyle(
+                            color = otherTint,
+                            fontSize = 13.sp,
+                            fontWeight = when {
+                                isP5 && hasSelectedOther -> FontWeight.Bold
+                                hasSelectedOther -> FontWeight.SemiBold
+                                else -> FontWeight.Medium
+                            },
+                        ),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Icon(
+                        Icons.Outlined.KeyboardArrowDown,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp),
+                        tint = if (hasSelectedOther || isP5) otherTint else n.textSecondary.asColor(),
+                    )
                 }
             }
         }

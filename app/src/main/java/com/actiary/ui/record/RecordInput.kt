@@ -171,6 +171,24 @@ internal fun selectedPlanIdsForEntry(
     }
 }
 
+internal data class PlanStripPartition(
+    val featured: WorkoutPlanWithItems?,
+    val others: List<WorkoutPlanWithItems>,
+)
+
+internal fun partitionPlansForStrip(
+    orderedPlans: List<WorkoutPlanWithItems>,
+    recommendedPlanId: Long?,
+): PlanStripPartition {
+    if (orderedPlans.isEmpty()) return PlanStripPartition(featured = null, others = emptyList())
+    val featured = recommendedPlanId?.let { id -> orderedPlans.firstOrNull { it.plan.id == id } }
+        ?: orderedPlans.first()
+    return PlanStripPartition(
+        featured = featured,
+        others = orderedPlans.filter { it.plan.id != featured.plan.id },
+    )
+}
+
 internal fun resolveOverwritePlanTarget(
     entry: DraftEntry,
     plans: List<WorkoutPlanWithItems>,

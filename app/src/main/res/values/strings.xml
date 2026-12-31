@@ -158,6 +158,9 @@
     <string name="records_km">%s 公里</string>
     <string name="records_m">%s 米</string>
     <string name="records_chart_desc">%1$s，最高 %2$s</string>
+    <plurals name="records_more_photos">
+        <item quantity="other">+%d 张</item>
+    </plurals>
     <string name="tab_settings">设置</string>
     <string name="settings_title">设置</string>
     <string name="settings_about">关于</string>
@@ -370,6 +373,10 @@
     <string name="strength_tab_plans">训练计划</string>
     <string name="strength_tab_exercises">动作库</string>
     <string name="strength_plan_next_badge">推荐</string>
+    <string name="strength_plan_other">其他计划</string>
+    <plurals name="strength_plan_selected_count">
+        <item quantity="other">已选 %d 项</item>
+    </plurals>
     <string name="strength_plan_manage">管理</string>
     <string name="strength_plan_new">新建计划</string>
     <string name="strength_plan_edit">编辑计划</string>

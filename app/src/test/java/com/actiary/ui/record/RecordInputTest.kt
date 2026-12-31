@@ -269,4 +269,26 @@ class RecordInputTest {
         )
         assertNull(resolveOverwritePlanTarget(deletedPlanEntry, plans))
     }
+
+    @Test fun partitionPlansForStripPutsRecommendedFirstAndKeepsOtherOrder() {
+        val push = WorkoutPlanWithItems(
+            plan = WorkoutPlanEntity(id = 1L, builtinKey = "push", name = null, sortOrder = 0),
+            items = emptyList(),
+        )
+        val pull = WorkoutPlanWithItems(
+            plan = WorkoutPlanEntity(id = 2L, builtinKey = "pull", name = null, sortOrder = 1),
+            items = emptyList(),
+        )
+        val legs = WorkoutPlanWithItems(
+            plan = WorkoutPlanEntity(id = 3L, builtinKey = "legs", name = null, sortOrder = 2),
+            items = emptyList(),
+        )
+        val plans = listOf(push, pull, legs)
+
+        assertEquals(PlanStripPartition(null, emptyList()), partitionPlansForStrip(emptyList(), 1L))
+        assertEquals(PlanStripPartition(push, emptyList()), partitionPlansForStrip(listOf(push), 1L))
+        assertEquals(PlanStripPartition(pull, listOf(push, legs)), partitionPlansForStrip(plans, 2L))
+        assertEquals(PlanStripPartition(push, listOf(pull, legs)), partitionPlansForStrip(plans, null))
+        assertEquals(PlanStripPartition(push, listOf(pull, legs)), partitionPlansForStrip(plans, 99L))
+    }
 }

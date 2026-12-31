@@ -81,6 +81,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -1371,6 +1372,8 @@ private fun MuscleDistributionCard(
     }
 }
 
+private const val DAY_CARD_MAX_THUMBNAILS = 2
+
 @Composable
 private fun DayCard(
     epochDay: Long,
@@ -1390,8 +1393,11 @@ private fun DayCard(
     val p5 = LocalP5Tokens.current
     val primary = t.neutrals.textPrimary.asColor()
     val secondary = t.neutrals.textSecondary.asColor()
+    val p5Stroke = if (t.dark) p5.strokeLight.asColor() else p5.strokeDark.asColor()
     val resources = LocalContext.current.resources
-    val photo = day?.photos?.firstOrNull()
+    val photos = remember(day?.photos) { day?.photos?.sortedBy { it.sortOrder }.orEmpty() }
+    val visiblePhotos = photos.take(DAY_CARD_MAX_THUMBNAILS)
+    val extraPhotos = (photos.size - visiblePhotos.size).coerceAtLeast(0)
     val date = LocalDate.ofEpochDay(epochDay)
     val rowModifier = if (isP5) {
         modifier
@@ -1485,12 +1491,38 @@ private fun DayCard(
                 }
             }
         }
-        if (photo != null) {
-            AsyncImage(
-                photoStore.file(photo.fileName), stringResource(R.string.day_photo, 1),
-                Modifier.size(56.dp).clip(RoundedCornerShape(8.dp)).background(t.neutrals.surfaceMuted.asColor()),
-                contentScale = ContentScale.Crop,
-            )
+        if (visiblePhotos.isNotEmpty()) {
+            val thumbShape = if (isP5) RoundedCornerShape(2.dp) else RoundedCornerShape(8.dp)
+            Column(
+                horizontalAlignment = Alignment.End,
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    visiblePhotos.forEachIndexed { index, photo ->
+                        AsyncImage(
+                            photoStore.file(photo.fileName),
+                            stringResource(R.string.day_photo, index + 1),
+                            Modifier
+                                .size(52.dp)
+                                .clip(thumbShape)
+                                .background(t.neutrals.surfaceMuted.asColor())
+                                .then(if (isP5) Modifier.border(1.5.dp, p5Stroke, thumbShape) else Modifier),
+                            contentScale = ContentScale.Crop,
+                        )
+                    }
+                }
+                if (extraPhotos > 0) {
+                    BasicText(
+                        pluralStringResource(R.plurals.records_more_photos, extraPhotos, extraPhotos),
+                        style = TextStyle(
+                            color = secondary,
+                            fontSize = 11.sp,
+                            fontWeight = if (isP5) FontWeight.Bold else FontWeight.Medium,
+                        ),
+                        maxLines = 1,
+                    )
+                }
+            }
         }
     }
 }
